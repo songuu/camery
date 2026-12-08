@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {ChangeSetV08,ContinuitySnapshotSchema,StableId} from '@camery/ir';
+import {ContinuityChangeSet,ContinuitySnapshotSchema,StableId} from '@camery/ir';
 import {Hash,Integer} from '../../contracts.js';
 import {ContinuityKeySchema,ContinuityTargetSchema} from './persistence-contracts.js';
 
@@ -12,7 +12,7 @@ export const ContinuityNativeBindingSchema=z.strictObject({version:z.literal(1),
   candidateDigest:Hash,reviewDigest:Hash,sourceRevision:Integer.min(1),packageDigest:Hash,episodeId:stable,
   changeId:stable,snapshot,operationId:stable,author,requestDigest:Hash,digest:Hash});
 export type ContinuityNativeBinding=z.infer<typeof ContinuityNativeBindingSchema>;
-export const ContinuityNativeMappingSchema=z.strictObject({binding:ContinuityNativeBindingSchema,request:ChangeSetV08,snapshot:ContinuitySnapshotSchema});
+export const ContinuityNativeMappingSchema=z.strictObject({binding:ContinuityNativeBindingSchema,request:ContinuityChangeSet,snapshot:ContinuitySnapshotSchema});
 export type ContinuityNativeMapping=z.infer<typeof ContinuityNativeMappingSchema>;
 /** Written only by the native transaction callback after the actual object and human adoption exist. */
 export const ContinuityNativeReceiptSchema=z.strictObject({version:z.literal(1),key:ContinuityKeySchema,target:ContinuityTargetSchema,

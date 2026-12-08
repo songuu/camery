@@ -10,4 +10,5 @@ export * from './native-contracts.js';
 export * from './native-mapping.js';
 export * from './native-adoption.js';
 export * from './native-migrate.js';
+export {readContinuityNativeBinding,readContinuityNativeReceipt} from './native-records.js';
 export {grantContinuityAdoptionRole,verifyContinuityAdoptionRole} from './native-role.js';

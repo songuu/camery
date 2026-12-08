@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {ChangeSetV07,ChangeSetV08,StableId,RevisionRef,EventRefSchema,StoryboardPackage,validatePackage} from '@camery/ir';
+import {ChangeSetV07,ChangeSetV08,ChangeSetV09,StableId,RevisionRef,EventRefSchema,StoryboardPackage,validatePackage} from '@camery/ir';
 import {captureScreenplay,freezeScreenplay} from '../boundary.js';
 import {SCREENPLAY_CONTEXT_BYTES,SCREENPLAY_CANDIDATE_BYTES,SCREENPLAY_DRAFT_BYTES,ScreenplayContextSchema,ScreenplayDraftSchema,ScreenplayError} from '../contracts.js';
 import {captureContinuityContext} from '../../continuity/context.js';
@@ -9,7 +9,7 @@ import {Hash,Integer,Text} from '../../contracts.js';
 import {validateScreenplayCandidate,validateScreenplayReview} from './review.js';
 import {ScreenplayCandidateSchema,ScreenplayReviewSchema} from './contracts.js';
 const stable=StableId.refine(value=>value.length===26),identity=z.strictObject({slot:Text(160),id:stable});
-const Request=z.discriminatedUnion('schema_version',[ChangeSetV07,ChangeSetV08]);
+const Request=z.discriminatedUnion('schema_version',[ChangeSetV07,ChangeSetV08,ChangeSetV09]);
 export const ScreenplayNativeMappingSchema=z.strictObject({version:z.literal(1),target:ContinuityTargetSchema,sourceRevision:Integer.min(1),packageDigest:Hash,contextDigest:Hash,candidateDigest:Hash,reviewDigest:Hash,
   request:Request,events:z.array(z.strictObject({localId:Text(64),ref:EventRefSchema})).max(10240),scenes:z.array(RevisionRef).max(128),locks:z.array(z.strictObject({line:RevisionRef,lock:RevisionRef})).max(8192),digest:Hash});
 export type ScreenplayNativeMapping=z.infer<typeof ScreenplayNativeMappingSchema>;
@@ -27,7 +27,7 @@ const same=(a:unknown,b:unknown)=>canonicalContinuity(a,SCREENPLAY_CONTEXT_BYTES
 /** Compile only. Actual immutable stored review/currentness and native human authority remain required at publication. */
 export function prepareScreenplayNativeMapping(input:Input):ScreenplayNativeMapping{
   const raw=captureScreenplay(Input,input,'native screenplay preparation',SCREENPLAY_CONTEXT_BYTES),head=captureScreenplay(StoryboardPackage,raw.head,'native screenplay head',SCREENPLAY_CONTEXT_BYTES),context=raw.context;
-  if(head.schema_version!=='0.7.0-draft'&&head.schema_version!=='0.8.0-draft')conflict('schemaVersion');
+  if(head.schema_version!=='0.7.0-draft'&&head.schema_version!=='0.8.0-draft'&&head.schema_version!=='0.9.0-draft')conflict('schemaVersion');
   if(head.revision.status!=='adopted'||!validatePackage(head).valid||context.schemaVersion!==head.schema_version||context.projectId!==head.project.id||context.packageId!==head.package_id||context.snapshotRevision!==head.revision.number||raw.target.projectId!==head.project.id||!same(captureContinuityContext(head),context.nativeContext))conflict('current source');
   const candidate=validateScreenplayCandidate(context,raw.candidate),review=validateScreenplayReview(context,candidate,raw.review),draft=review.output.draft;
   // Replacing an existing episode requires its explicit native unlock/edit flow. Never remove old lines to evade locks.

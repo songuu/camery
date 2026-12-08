@@ -5,6 +5,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 import { canonicalJson, parseJson } from './json.js';
+import {encodeImageUpload} from './image-upload.js';
 import { ModelError } from './types.js';
 import type { CallContext, HttpReply, HttpRequest, HttpTransport, Json, Outcome } from './types.js';
 
@@ -26,9 +27,11 @@ export class NodeHttpTransport extends ConnectionPolicy implements HttpTransport
     const config = this.config;
     const context = this.captureContext(original);
     const target = this.target(input.path);
-    if (!['GET', 'POST'].includes(input.method) || !['read', 'submit'].includes(input.effect) || !['json', 'bytes'].includes(input.responseType) || (input.method === 'GET' && input.body !== undefined)) throw new ModelError('INVALID_INPUT', 'HTTP request', 'not_sent');
-    const body = input.body === undefined ? undefined : canonicalJson(input.body);
-    if (body !== undefined && Buffer.byteLength(body) > (config.maxRequestBytes ?? 1_048_576)) throw new ModelError('REQUEST_LIMIT', 'request body', 'not_sent');
+    if (!['GET', 'POST'].includes(input.method) || !['read', 'submit'].includes(input.effect) || !['json', 'bytes'].includes(input.responseType) || (input.method === 'GET' && (input.body !== undefined||input.imageUpload!==undefined))) throw new ModelError('INVALID_INPUT', 'HTTP request', 'not_sent');
+    if(input.imageUpload!==undefined&&(input.body!==undefined||input.method!=='POST'||input.path!=='/upload/image'||input.effect!=='submit'||input.responseType!=='json'))throw new ModelError('INVALID_INPUT','image upload request','not_sent');
+    const upload=input.imageUpload===undefined?undefined:encodeImageUpload(input.imageUpload,config.maxUploadBytes);
+    const body = upload?.body??(input.body === undefined ? undefined : canonicalJson(input.body));
+    if (!upload&&body !== undefined && Buffer.byteLength(body) > (config.maxRequestBytes ?? 1_048_576)) throw new ModelError('REQUEST_LIMIT', 'request body', 'not_sent');
     const request = { ...input };
     if (this.active >= config.maxInFlight) throw new ModelError('CONCURRENCY_LIMIT', 'connection capacity', 'not_sent');
     this.active++;
@@ -50,7 +53,7 @@ export class NodeHttpTransport extends ConnectionPolicy implements HttpTransport
       const { hostname, address } = prepared; secret = prepared.secret;
       return await bounded(() => new Promise<HttpReply>((resolve, reject) => {
         const headers: Record<string, string> = { host: target.host, accept: request.responseType === 'json' ? 'application/json' : '*/*' };
-        if (body !== undefined) { headers['content-type'] = 'application/json'; headers['content-length'] = String(Buffer.byteLength(body)); }
+        if (body !== undefined) { headers['content-type'] = upload?.contentType??'application/json'; headers['content-length'] = String(Buffer.byteLength(body)); }
         if (secret && config.auth) headers['authorization'] = `${config.auth.scheme} ${secret}`;
         const network = target.protocol === 'https:' ? httpsRequest : httpRequest;
         const outgoing = network({ protocol: target.protocol, hostname: address.address, family: address.family, port: target.port, path: target.pathname + target.search,

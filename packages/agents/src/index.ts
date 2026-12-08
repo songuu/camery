@@ -1,4 +1,5 @@
 export * from './registry.js';
+export * from './workbench-profile.js';
 export * from './runtime.js';
 export * from './collaboration.js';
 export * from './producer.js';
@@ -13,3 +14,4 @@ export * from './evaluations.js';
 export * from './host.js';
 export * from './observability.js';
 export * from './telemetry-data.js';
+export {meterModelUsage} from './metering.js';

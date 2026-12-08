@@ -46,6 +46,16 @@ export type OutlineReadBriefQuery=z.infer<typeof OutlineReadBriefQuerySchema>;
 
 export const OutlineSourceSelectionSchema=boundedOutlineSchema(Selection);
 export type OutlineSourceSelection=z.infer<typeof OutlineSourceSelectionSchema>;
+// Historical Bible views may omit runDigest; source lookup preserves that existing query contract.
+export const OutlineSourceLocateQuerySchema=boundedOutlineSchema(z.discriminatedUnion('kind',[Selection.options[0],Selection.options[1].omit({runDigest:true})]));
+export type OutlineSourceLocateQuery=z.infer<typeof OutlineSourceLocateQuerySchema>;
+export const OutlineSourceLocateResultSchema=boundedOutlineSchema(z.strictObject({source:Selection,discovery:z.literal('metadata'),freshness:z.literal('not_checked'),readOnly:z.literal(true)}));
+export type OutlineSourceLocateResult=z.infer<typeof OutlineSourceLocateResultSchema>;
+export function outlineSourceMatchesHint(source:OutlineSourceSelection,hint:OutlineSourceLocateQuery):boolean {
+  return source.kind===hint.kind&&source.runId===hint.runId&&(hint.kind==='bible'&&source.kind==='bible'
+    ?source.documentId===hint.documentId&&source.revision===hint.revision&&source.sourceDigest===hint.sourceDigest&&source.reviewDigest===hint.reviewDigest
+    :hint.kind==='development'&&source.kind==='development'&&source.runDigest===hint.runDigest&&source.briefDigest===hint.briefDigest&&source.foundationReviewDigest===hint.foundationReviewDigest&&source.episodesReviewDigest===hint.episodesReviewDigest);
+}
 const SourceSummary=z.strictObject({source:Selection,createdAt:Time});
 export const OutlineSourceSummarySchema=boundedOutlineSchema(SourceSummary);
 export type OutlineSourceSummary=z.infer<typeof OutlineSourceSummarySchema>;

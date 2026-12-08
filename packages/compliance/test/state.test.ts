@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {validateScanRun,scanExecution,batchTaskId,batchCallId,validateRunBatch,captureScanBatchProgress} from '../src/node/state.js';
+import {validateScanRun,scanExecution,batchTaskId,batchCallId,validateRunBatch,captureScanBatchProgress,captureScanProgress} from '../src/node/state.js';
 import {generateClassification} from '../src/node/generation.js';
 
 import {hash} from '../src/node/data.js';
@@ -20,4 +20,19 @@ it.each([null,{},Object.create({run:null,result:null}),new Proxy({},{ownKeys(){t
 });
 it.each(['connectionId','modeDigest','modelIdentity','evidence','callId'] as const)('refuses an internally rehashed classification with a foreign %s profile',async field=>{
   const f=scanFixture();f.call.idempotencyKey=batchCallId(f.key,0);const result=structuredClone(await generateClassification(f));if(field==='modeDigest')result.model.modeDigest='c'.repeat(64);else if(field==='evidence')result.model.evidence='live_model';else result.model[field]='foreign';const {digest:_old,...body}=result;result.digest=hash(body);expect(()=>validateRunBatch(f.run,0,result)).toThrow(expect.objectContaining({code:'CONFLICT'}));
+});
+it('captures scan progress with batch ordering and verified completion digest, rejecting tampered or accessor inputs',()=>{
+  const f=scanFixture(),batchDigest='d'.repeat(64);
+  const open=captureScanProgress(f.key,{run:f.run,batches:[{index:0,digest:batchDigest}],completion:null,sourceStatus:'historical_integrity'});
+  expect(open.completion).toBeNull();expect(open.batches).toHaveLength(1);
+  const compBody={version:1 as const,kind:'complete_advisory_precheck' as const,key:f.key,runDigest:f.run.digest,batchDigests:[batchDigest],counts:{segments:1,pairs:1,flagged:0,uncertain:0,notFlagged:1,literalFindings:0},requiresHumanReview:true as const,authority:'unverified_configuration' as const,actorId:f.run.authorId,at:'2026-11-10T00:05:00.000Z'};
+  const completion={...compBody,digest:hash(compBody)};
+  const done=captureScanProgress(f.key,{run:f.run,batches:[{index:0,digest:batchDigest}],completion,sourceStatus:'historical_integrity'});
+  expect(done.completion).toEqual(completion);
+  expect(()=>captureScanProgress(f.key,null)).toThrow(expect.objectContaining({code:'STORAGE_FAILED'}));
+  expect(()=>captureScanProgress(f.key,{run:f.run,batches:[{index:0,digest:batchDigest}],completion:null,sourceStatus:'wrong'})).toThrow(expect.objectContaining({code:'STORAGE_FAILED'}));
+  expect(()=>captureScanProgress(f.key,{run:f.run,batches:[{index:0,digest:batchDigest},{index:0,digest:batchDigest}],completion:null,sourceStatus:'historical_integrity'})).toThrow(expect.objectContaining({code:'STORAGE_FAILED'}));
+  expect(()=>captureScanProgress(f.key,{run:f.run,batches:[{index:0,digest:batchDigest}],completion:{...completion,digest:'e'.repeat(64)},sourceStatus:'historical_integrity'})).toThrow(expect.objectContaining({code:'STORAGE_FAILED'}));
+  const getterObj=Object.defineProperty({run:f.run,batches:[],completion:null,sourceStatus:'historical_integrity'},'batches',{enumerable:true,get(){throw new Error('secret');}});
+  expect(()=>captureScanProgress(f.key,getterObj)).toThrow(expect.objectContaining({code:'STORAGE_FAILED'}));
 });

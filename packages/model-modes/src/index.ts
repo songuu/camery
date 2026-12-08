@@ -6,4 +6,5 @@ export * from './recording.js';
 export * from './connectors/openai.js';
 export * from './connectors/fal.js';
 export * from './connectors/comfy.js';
+export * from './connectors/comfy-inputs.js';
 export * from './connectors/comfy-session.js';

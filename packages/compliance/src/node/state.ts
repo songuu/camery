@@ -42,6 +42,19 @@ export function batchReference(run:ScanRun,index:number){if(!run.manifest[index]
 function bindRunBatch(run:ScanRun,index:number,result:ClassifiedBatch){const entry=run.manifest[index];if(!entry)throw new ComplianceError('INVALID_REFERENCE','scan result batch','index');const m=result.model,e=run.execution;if(result.sourceDigest!==run.source.digest||result.policyDigest!==hash(run.policy)||result.batchIndex!==index||result.batchDigest!==entry.batchDigest||m.callId!==batchCallId({tenantId:run.tenantId,projectId:run.projectId,runId:run.runId},index)||m.connectionId!==e.connectionId||m.modeDigest!==e.modeDigest||m.modelIdentity!==e.modelIdentity||m.evidence!==e.evidence)throw new ComplianceError('CONFLICT','scan model profile','model');return result;}
 export function validateRunBatch(run:ScanRun,index:number,input:unknown){return bindRunBatch(run,index,validateClassifiedBatch({tenantId:run.tenantId,projectId:run.projectId},run.source,run.policy,index,input));}
 export function validateRunBatchPrepared(run:ScanRun,index:number,prepared:ReturnType<typeof prepareClassificationAt>,input:unknown){return bindRunBatch(run,index,validateClassifiedPrepared(prepared,input));}
+/** Protocol capture only. The original repository remains responsible for complete row/result evidence. */
+export function captureScanProgress(keyInput:unknown,input:unknown){
+  try{
+    if(!input||typeof input!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(input)))throw new Error();
+    const fields=Object.getOwnPropertyDescriptors(input),own=(name:string)=>{const value=fields[name];if(!value||!('value'in value))throw new Error();return value.value as unknown;};
+    const key=capture(ScanKeySchema,keyInput,'scan progress key',2048),run=validateScanRun(key,own('run'));
+    const batches=capture(z.array(z.strictObject({index:Integer.max(MAX_BATCHES-1),digest:Hash})).max(MAX_BATCHES),own('batches'),'scan batch identities',1048576);
+    if(own('sourceStatus')!=='historical_integrity'||batches.some((row,index)=>!run.manifest[row.index]||index>0&&row.index<=batches[index-1]!.index))throw new Error();
+    const raw=own('completion'),completion=raw===null?null:capture(CompletionSchema,raw,'scan completion identity',1048576);
+    if(completion){const {digest,...body}=completion;if(!equal(completion.key,key)||completion.runDigest!==run.digest||completion.actorId!==run.authorId||new Date(completion.at).toISOString()!==completion.at||hash(body)!==digest||completion.batchDigests.length!==run.manifest.length||batches.length!==run.manifest.length||batches.some((row,index)=>row.index!==index||row.digest!==completion.batchDigests[index]))throw new Error();}
+    return freeze({run,batches,completion,sourceStatus:'historical_integrity' as const});
+  }catch(error){let known=false;try{known=error instanceof ComplianceError;}catch{/* Keep unknown store diagnostics private. */}if(known)throw error;throw new ComplianceError('STORAGE_FAILED','scan progress protocol','progress');}
+}
 /** Capture components independently: a legal run/result/review aggregate must not inherit the smaller run JSON cap. */
 export function captureScanBatchProgress(key:ScanKey,index:number,input:unknown):{run:ScanRun;result:ClassifiedBatch|null}{
   try{if(!input||typeof input!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(input)))throw new Error();const fields=Object.getOwnPropertyDescriptors(input),r=fields['run'],b=fields['result'];if(!r||!b||!('value'in r)||!('value'in b))throw new Error();const run=validateScanRun(key,r.value);if(!run.manifest[index])throw new ComplianceError('INVALID_REFERENCE','workflow scan index','index');return {run,result:b.value===null?null:validateRunBatch(run,index,b.value)};}

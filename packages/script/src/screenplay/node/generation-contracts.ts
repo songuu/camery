@@ -10,9 +10,9 @@ import {ScreenplaySourceSchema} from './source.js';
 export const ScreenplayGenerationKeySchema=ScreenplayScopeSchema.extend({runId:Id});
 export type ScreenplayGenerationKey=z.infer<typeof ScreenplayGenerationKeySchema>;
 export const StartScreenplayGenerationSchema=z.strictObject({key:ScreenplayGenerationKeySchema,candidateId:Id,target:ContinuityTargetSchema,episodeId:ScreenplayContextSchema.shape.episode.shape.id,
-  expectedSnapshotRevision:Integer.min(1),expectedPackageDigest:Hash,rules:ScreenplayRulesSchema,notes:ScreenplayGenerationNotesSchema,execution:EpisodeExecutionSchema});
+  expectedSnapshotRevision:Integer.min(1),expectedPackageDigest:Hash,expectedContextDigest:Hash.optional(),rules:ScreenplayRulesSchema,notes:ScreenplayGenerationNotesSchema,execution:EpisodeExecutionSchema});
 export const ScreenplayGenerationRunSchema=ScreenplayGenerationKeySchema.extend({version:z.literal(1),candidateId:Id,source:ScreenplaySourceSchema,context:ScreenplayContextSchema,previous:ContinuityPreviousSchema.nullable(),
-  notes:ScreenplayGenerationNotesSchema,method:Pin,execution:EpisodeExecutionSchema,authorId:Id,createdAt:z.iso.datetime({precision:3}),requestDigest:Hash,digest:Hash});
+  notes:ScreenplayGenerationNotesSchema,method:Pin,execution:EpisodeExecutionSchema,expectedContextDigest:Hash.optional(),authorId:Id,createdAt:z.iso.datetime({precision:3}),requestDigest:Hash,digest:Hash});
 export type ScreenplayGenerationRun=z.infer<typeof ScreenplayGenerationRunSchema>;
 export const ScreenplayGeneratedCandidateSchema=z.strictObject({version:z.literal(1),status:z.literal('candidate'),scope:ScreenplayScopeSchema,contextDigest:Hash,method:Pin,output:ScreenplayModelOutputSchema,model:ModelReceiptSchema,candidate:ScreenplayCandidateSchema,digest:Hash});
 export type ScreenplayGeneratedCandidate=z.infer<typeof ScreenplayGeneratedCandidateSchema>;

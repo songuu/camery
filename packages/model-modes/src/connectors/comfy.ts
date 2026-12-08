@@ -49,11 +49,11 @@ function mediaFiles(outputs: JsonObject): ComfyOutputFile[] {
   return files;
 }
 
-/** Workflow templates are trusted configuration. Only declared existing input fields are substituted, never evaluated. */
-export class ComfyUiConnector {
+/** Trusted API-workflow templates compile declared fields without evaluating code or requiring a transport. */
+export class ComfyWorkflowTemplate {
   private readonly workflow: JsonObject;
   private readonly mappings: ComfyParameterMapping[];
-  constructor(private readonly transport: HttpTransport, options: ComfyConnectorOptions) {
+  constructor(options: ComfyConnectorOptions) {
     this.workflow = object(jsonValue(options.workflow), 'comfy workflow', 'not_sent');
     const nodes = Object.entries(this.workflow);
     if (!nodes.length) throw new ModelError('INVALID_WORKFLOW', 'comfy workflow', 'not_sent');
@@ -94,6 +94,14 @@ export class ComfyUiConnector {
     }
     return compiled;
   }
+}
+
+export class ComfyUiConnector {
+  private readonly template: ComfyWorkflowTemplate;
+  constructor(private readonly transport: HttpTransport, options: ComfyConnectorOptions) {
+    this.template = new ComfyWorkflowTemplate(options);
+  }
+  compile(parameters: JsonObject): JsonObject { return this.template.compile(parameters); }
   async submit(parameters: JsonObject, context: CallContext): Promise<RemoteJob> {
     const prompt = this.compile(parameters); const ctx = snapshotContext(context, 'comfy.submit', 'not_sent');
     const raw = await this.transport.exchange({ method: 'POST', path: '/prompt', body: { prompt, client_id: ctx.idempotencyKey }, effect: 'submit', responseType: 'json' }, ctx);

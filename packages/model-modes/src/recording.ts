@@ -19,6 +19,8 @@ function scope(context: CallContext) {
   return result.data;
 }
 function detached(request: HttpRequest): HttpRequest {
+  // Binary source bytes are not part of JSON cassettes; never silently strip an upload then record a fake request.
+  if(request.imageUpload!==undefined)throw new ModelError('UNSUPPORTED_REQUEST','binary image recording','not_sent');
   return { method: request.method, path: request.path, effect: request.effect, responseType: request.responseType, ...(request.body === undefined ? {} : { body: jsonValue(request.body) }) };
 }
 function scrub(value: Json): Json {

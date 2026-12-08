@@ -21,7 +21,7 @@ export interface WebSocketLimits {
 export interface HttpConnection {
   tenantId: string; connectionId: string; baseUrl: string;
   allowPrivateNetworks?: boolean; allowInsecureHttp?: boolean;
-  timeoutMs: number; maxInFlight: number; maxRequestBytes?: number; maxResponseBytes?: number;
+  timeoutMs: number; maxInFlight: number; maxRequestBytes?: number; maxResponseBytes?: number; maxUploadBytes?: number | undefined;
   webSocket?: WebSocketLimits;
   lookup?: (hostname: string) => Promise<Address[]>;
   auth?: { scheme: 'Bearer' | 'Key'; credentialRef: string; resolveSecret: (reference: string, context: Readonly<CallContext>) => Promise<string> };
@@ -56,6 +56,7 @@ export class ConnectionPolicy {
     name(config.tenantId, 'connection tenant'); name(config.connectionId, 'connection ID');
     positive(config.timeoutMs, 300_000); positive(config.maxInFlight, 1000);
     positive(config.maxRequestBytes ?? 1_048_576, 16_777_216); positive(config.maxResponseBytes ?? 4_194_304, 67_108_864);
+    if(config.maxUploadBytes!==undefined)positive(config.maxUploadBytes,67_108_864);
     if (config.auth) { name(config.auth.credentialRef, 'credential reference'); if (!['Bearer', 'Key'].includes(config.auth.scheme) || typeof config.auth.resolveSecret !== 'function') throw new ModelError('INVALID_CONFIG', 'authentication resolver', 'not_sent'); }
     base.pathname = base.pathname.replace(/\/?$/, '/');
     this.base = base; this.config = { ...config, ...(config.auth ? { auth: { ...config.auth } } : {}), ...(config.webSocket ? { webSocket: { ...config.webSocket } } : {}) };

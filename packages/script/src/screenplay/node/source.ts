@@ -57,7 +57,7 @@ async function assemble(client:PoolClient,selection:z.infer<typeof Selection>,vi
     const rows=await client.query('SELECT package FROM camery_versioning.snapshots WHERE tenant_id=$1 AND project_id=$2 AND revision=$3',[selection.target.tenantId,selection.target.projectId,view.source.snapshotRevision]);
     if(rows.rows.length!==1)refuse('snapshot cardinality');
     const head=captureScreenplay(StoryboardPackage,rows.rows[0].package,'screenplay native source',SCREENPLAY_CONTEXT_BYTES);
-    if(head.schema_version!=='0.7.0-draft'&&head.schema_version!=='0.8.0-draft')throw new ScreenplayError('INCOMPLETE','formal screenplay source','schemaVersion');
+    if(head.schema_version!=='0.7.0-draft'&&head.schema_version!=='0.8.0-draft'&&head.schema_version!=='0.9.0-draft')throw new ScreenplayError('INCOMPLETE','formal screenplay source','schemaVersion');
     if(continuityDigest(head,SCREENPLAY_CONTEXT_BYTES)!==view.source.packageDigest)refuse('snapshot digest');
     const plans=head.outline_episode_plans.filter(row=>row.episode_id===selection.episodeId);if(plans.length!==1)refuse('unique episode plan');const episodePlan=plans[0]!;
     const plan=head.adaptation_plans.find(row=>row.id===episodePlan.adaptation_plan.id&&row.version===episodePlan.adaptation_plan.version);if(!plan)refuse('adopted plan');

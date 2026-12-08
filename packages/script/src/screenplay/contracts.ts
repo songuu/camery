@@ -35,7 +35,7 @@ export type ScreenplayDraft=z.infer<typeof ScreenplayDraftSchema>;
 export const ScreenplayReferenceSchema=z.strictObject({id:Id,path:Text(256),kind:z.enum(['reviewed_bible','original_development']),text:Text(524288),quotes:z.array(Text(2000)).max(65536)});
 export type ScreenplayReference=z.infer<typeof ScreenplayReferenceSchema>;
 /** Read-only projected writing data. A trusted Node source reader must establish actual adoption and freshness. */
-export const ScreenplayContextSchema=z.strictObject({version:z.literal(1),schemaVersion:z.enum(['0.7.0-draft','0.8.0-draft']),projectId:StableId,packageId:StableId,snapshotRevision:Integer.min(1),
+export const ScreenplayContextSchema=z.strictObject({version:z.literal(1),schemaVersion:z.enum(['0.7.0-draft','0.8.0-draft','0.9.0-draft']),projectId:StableId,packageId:StableId,snapshotRevision:Integer.min(1),
   episode:z.strictObject({id:StableId,version:Integer.min(1),number:Integer.min(1).max(100),title:Text(120),targetSeconds:z.number().finite().positive()}),
   outline:z.strictObject({plan:RevisionRef,episodePlan:RevisionRef,sourceDigest:Hash,synopsis:Text(2000),
     openingHook:z.strictObject({type:OpeningHookType,text:Text(500),beat:RevisionRef}),cliffhanger:z.strictObject({type:CliffhangerType,text:Text(500),beat:RevisionRef}),

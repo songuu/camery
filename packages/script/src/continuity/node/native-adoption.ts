@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import type {PoolClient} from 'pg';
-import {StableId,StoryboardPackageV08} from '@camery/ir';
+import {StableId,ContinuityStoryboardPackage} from '@camery/ir';
 import {VersionPersistenceError} from '@camery/versioning/node';
 import type {PersistedChangeResult,VersionAdoptionGuard,VersionTransactionContext,VersionTransactionReceipt} from '@camery/versioning/node';
 import {captureContinuity,freezeContinuity} from '../boundary.js';
@@ -41,7 +41,7 @@ async function bound(client:PoolClient,mapping:ContinuityNativeMapping):Promise<
 async function rebuilt(client:PoolClient,mapping:ContinuityNativeMapping,store:SourceStore,host:unknown,fresh:boolean):Promise<void>{
   const binding=mapping.binding,progress=fresh?await store.readForAdoption(client,binding.key,host):(await readStoredContinuityProgress(client,binding.key,readStoredContinuitySource)).progress;
   const rows=await client.query('SELECT package FROM camery_versioning.snapshots WHERE tenant_id=$1 AND project_id=$2 AND revision=$3',[binding.target.tenantId,binding.target.projectId,binding.sourceRevision]);
-  if(rows.rows.length!==1)refuse('mapping source');const head=captureContinuity(StoryboardPackageV08,rows.rows[0].package,'native mapping source',CONTINUITY_CONTEXT_BYTES);
+  if(rows.rows.length!==1)refuse('mapping source');const head=captureContinuity(ContinuityStoryboardPackage,rows.rows[0].package,'native mapping source',CONTINUITY_CONTEXT_BYTES);
   // Historical ACKs recompile the original source, without declaring it current or permitting a new adoption.
   const candidate=prepareContinuityNativeMapping({head,progress:fresh?progress:{...progress,current:true},changeId:binding.changeId,snapshotId:binding.snapshot.id,operationId:binding.operationId,author:binding.author});
   if(!equal(candidate,mapping))refuse('complete reviewed mapping');

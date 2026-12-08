@@ -5,7 +5,7 @@ export {prepareScreenplayNativeMapping,screenplayNativeSlots,ScreenplayNativeMap
 export type {ScreenplayNativeMapping} from './native-mapping.js';
 export {ScreenplayNativeIdentitySchema} from './native-contracts.js';
 export {createScreenplayNativeSubmissionReceipt,createScreenplayNativeAdoptionHooks} from './native-adoption.js';
-export {readScreenplayNativeAdoption,readScreenplayHandoff} from './handoff.js';
+export {readScreenplayNativeAdoption,readScreenplayHandoff,screenplayContinuityDraft} from './handoff.js';
 export {readScreenplayNativeIntent,readScreenplayNativeIntentForChange} from './intent.js';
 export type {ScreenplaySource,ScreenplaySourceView} from './source.js';
 export type {ScreenplayHost,ScreenplayAction,ScreenplayKey,ScreenplayCandidate,ScreenplayReview} from './contracts.js';
@@ -18,5 +18,6 @@ export {enqueueScreenplayTask} from './dispatch.js';
 export type {ScreenplayGenerationDispatch} from './dispatch.js';
 export {prepareScreenplayGeneration,generateScreenplay,createScreenplayGeneratedCandidate,validateScreenplayGeneratedCandidate} from './generation.js';
 export {screenplayGenerationTaskId,screenplayGenerationCallId,screenplayGenerationReference} from './generation-state.js';
+export {captureScreenplayGenerationProgress,screenplayExecution,validateScreenplayGenerationRun} from './generation-state.js';
 export {SCREENPLAY_GENERATION_WORKFLOW,SCREENPLAY_GENERATION_WORKFLOW_VERSION} from './generation-contracts.js';
 export type {ScreenplayGenerationKey,ScreenplayGenerationRun,ScreenplayGeneratedCandidate,ScreenplayGenerationDelivery,ScreenplayGenerationProgress} from './generation-contracts.js';

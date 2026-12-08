@@ -32,7 +32,8 @@ export type BibleTaskView=z.infer<typeof BibleTaskViewSchema>;
 export const BibleStatusSchema=z.strictObject({...SummaryShape,state:z.enum(['queued','running','waiting','reconciling','blocked','failed','cancelled','ready','confirmed','rejected','stale']),task:BibleTaskViewSchema.nullable()});
 export type BibleStatus=z.infer<typeof BibleStatusSchema>;
 const Review=z.strictObject({status:ReviewState,digest:Hash,actorId:Id,at:Time,decision:ReviewDecisionSchema.nullable(),reason:Text(1000).nullable()});
-export const BibleRunViewSchema=z.strictObject({...BibleStatusSchema.shape,current:z.boolean(),candidate:BibleCandidateViewSchema.nullable(),review:Review.nullable(),budget:Budget});
+// Older readers may omit this additive field; original-run navigation requires its actual value.
+export const BibleRunViewSchema=z.strictObject({...BibleStatusSchema.shape,runDigest:Hash.optional(),current:z.boolean(),candidate:BibleCandidateViewSchema.nullable(),review:Review.nullable(),budget:Budget});
 export type BibleRunView=z.infer<typeof BibleRunViewSchema>;
 export const BibleRejectSchema=z.strictObject({reason:Text(1000)});
 export {ReviewDecisionSchema as BibleConfirmSchema};

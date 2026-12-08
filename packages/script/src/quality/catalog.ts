@@ -1,6 +1,8 @@
+import {validateQualityPolicy} from './policy.js';
+export {validateQualityPolicy} from './policy.js';
 import {DEFAULT_RULE_THRESHOLDS} from '../outline/profiles.js';
 import {captureQuality,createQualityFinding,freezeQuality} from './boundary.js';
-import {ANTIPATTERN_IDS,QUALITY_MATERIAL_BYTES,QUALITY_POLICY_BYTES,QUALITY_REPORT_BYTES,QualityCatalogInputSchema,QualityCatalogReportSchema,QualityError,QualityPolicySchema} from './contracts.js';
+import {QUALITY_MATERIAL_BYTES,QUALITY_REPORT_BYTES,QualityCatalogInputSchema,QualityCatalogReportSchema,QualityError} from './contracts.js';
 import type {AntiPattern,QualityCatalogInput,QualityCatalogReport,QualityFinding,QualityPolicy} from './contracts.js';
 
 /** Original review prompts, not measured creative-quality facts or permission to approve a script. */
@@ -34,16 +36,6 @@ export function createDefaultQualityPolicy():QualityPolicy{
 }
 function invalid(path:string):never{throw new QualityError('INVALID_REFERENCE','quality catalog binding',path);}
 function unique(values:readonly string[],path:string):void{if(new Set(values).size!==values.length)invalid(path);}
-export function validateQualityPolicy(input:unknown):QualityPolicy{
-  const policy=captureQuality(QualityPolicySchema,input,'quality policy',QUALITY_POLICY_BYTES);
-  unique(policy.cliches.map(row=>row.id),'cliches');unique(policy.antipatterns.map(row=>row.id),'antipatterns');
-  if(ANTIPATTERN_IDS.some(id=>!policy.antipatterns.some(row=>row.id===id)))invalid('antipatterns');
-  for(const field of ['blacklistedNames','blacklistedSurnames','blacklistedCharacters','surnamePrefixes'] as const)unique(policy.naming[field],'naming.'+field);
-  // This literal blacklist uses Unicode code points; offsets in source findings remain UTF-16.
-  if(policy.naming.blacklistedCharacters.some(value=>Array.from(value).length!==1))invalid('naming.blacklistedCharacters');
-  if(policy.naming.surnamePrefixes.some(value=>value.trim()!==value))invalid('naming.surnamePrefixes');
-  return freezeQuality(policy);
-}
 function pointer(path:string):void{if(!path.startsWith('/')||/~(?![01])/u.test(path))invalid('path');}
 function capturedInput(input:unknown):QualityCatalogInput{
   const value=captureQuality(QualityCatalogInputSchema,input,'quality catalog material',QUALITY_MATERIAL_BYTES);

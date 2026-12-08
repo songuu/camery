@@ -48,7 +48,8 @@ export class PostgresScreenplayStore{
     await readStoredScreenplaySource(client,{scope,source:preparation.source,context:preparation.context,previous:preparation.previous},this.outline);
     const candidate=validateScreenplayCandidate(preparation.context,preparation.candidate);
     if(!equal(candidate.scope,scope)||candidate.contextDigest!==preparation.source.contextDigest)fail('STORAGE_FAILED','candidate source');
-    const command={key,target:preparation.source.native.target,expectedSnapshotRevision:preparation.source.native.snapshotRevision,expectedPackageDigest:preparation.source.native.packageDigest,rules:preparation.context.rules,draft:candidate.draft,authorId:preparation.authorId};
+    const command={key,target:preparation.source.native.target,expectedSnapshotRevision:preparation.source.native.snapshotRevision,expectedPackageDigest:preparation.source.native.packageDigest,...(preparation.expectedContextDigest!==undefined?{expectedContextDigest:preparation.expectedContextDigest}:{}),rules:preparation.context.rules,draft:candidate.draft,authorId:preparation.authorId};
+    if(preparation.expectedContextDigest!==undefined&&preparation.expectedContextDigest!==preparation.source.contextDigest)fail('STORAGE_FAILED','candidate expected context');
     if(digest(command)!==preparation.commandDigest)fail('STORAGE_FAILED','candidate command');return freezeScreenplay(preparation);
   }
   private async progress(client:PoolClient,key:ScreenplayKey,checkCurrent=true):Promise<ScreenplayProgress>{
@@ -75,7 +76,8 @@ export class PostgresScreenplayStore{
       const {context,source,previous}=await readScreenplaySource(client,{scope:host.scope,target:command.target,episodeId:command.draft.episodeId,rules:command.rules},this.outline);
       if(source.native.snapshotRevision!==command.expectedSnapshotRevision||source.native.packageDigest!==command.expectedPackageDigest)fail('CONFLICT','current source');
       await this.lock(client,command.key);const concurrent=await this.preparation(client,command.key);if(concurrent){if(concurrent.commandDigest!==commandDigest)fail('CONFLICT','immutable candidate');return this.progress(client,command.key);}
-      const candidate=createScreenplayCandidate(host.scope,context,command.draft),body={version:1 as const,key:command.key,source,context,previous,candidate,authorId:host.actor.id,createdAt:host.at,commandDigest},preparation=captureScreenplay(ScreenplayPreparationSchema,{...body,digest:digest(body)},'screenplay preparation',SCREENPLAY_CONTEXT_BYTES);
+      if(command.expectedContextDigest!==undefined&&command.expectedContextDigest!==source.contextDigest)fail('CONFLICT','expected screenplay context');
+      const candidate=createScreenplayCandidate(host.scope,context,command.draft),body={version:1 as const,key:command.key,source,context,previous,candidate,authorId:host.actor.id,createdAt:host.at,...(command.expectedContextDigest!==undefined?{expectedContextDigest:command.expectedContextDigest}:{}),commandDigest},preparation=captureScreenplay(ScreenplayPreparationSchema,{...body,digest:digest(body)},'screenplay preparation',SCREENPLAY_CONTEXT_BYTES);
       await client.query('INSERT INTO camery_screenplay.candidates(tenant_id,project_id,candidate_id,formal_tenant_id,formal_project_id,source_revision,context_digest,command_digest,digest,record) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb)',[...keys(command.key),source.native.target.tenantId,source.native.target.projectId,source.native.snapshotRevision,source.contextDigest,commandDigest,preparation.digest,canonicalContinuity(preparation,SCREENPLAY_CONTEXT_BYTES)]);
       return this.progress(client,command.key);
   }

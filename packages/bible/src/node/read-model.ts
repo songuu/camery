@@ -27,7 +27,7 @@ export function projectBibleRun(progress:BibleProgress,current:boolean,task:Task
     const {run,candidate,review}=progress;const {tenantId:_tenant,projectId:_project,...source}=run.source.source;
     const status=projectBibleStatus({runId:run.runId,createdAt:run.createdAt,source,completedChunks:progress.records.length,totalChunks:run.plan.chunks.length,
       candidateDigest:candidate?.digest??null,reviewStatus:review?.status??null,sourceChanged:!current},task);
-    const view={...status,current,candidate:candidate?{digest:candidate.digest,entities:candidate.entities,relations:candidate.relations,claims:candidate.claims,mergeSuggestions:candidate.mergeSuggestions}:null,
+    const view={...status,runDigest:run.digest,current,candidate:candidate?{digest:candidate.digest,entities:candidate.entities,relations:candidate.relations,claims:candidate.claims,mergeSuggestions:candidate.mergeSuggestions}:null,
       review:review?{status:review.status,digest:review.digest,actorId:review.actorId,at:review.at,decision:review.status==='confirmed'?review.decision:null,reason:review.status==='rejected'?review.reason:null}:null,
       budget:{currency:run.execution.currency,tokens:run.execution.limits.tokens,costMicros:run.execution.limits.costMicros}};
     return freeze(BibleRunViewSchema.parse(snapshotJson(view)));

@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { canonical, digest, freeze, jsonCopy } from '@camery/methods';
 import { Allocation, AllocationRequest, budgetData, BudgetLedgerError, ConfirmSettlement, ProjectBudgetDefinition, ProjectBudgetKey } from '../budget.js';
-import type { BudgetAllocation, BudgetLedger, ProjectBudgetSnapshot } from '../budget.js';
+import type { AllocationRequest as AllocationRequestValue, BudgetAllocation, BudgetLedger, ProjectBudgetSnapshot } from '../budget.js';
 import { Name } from '../registry.js';
 
 export { migrateAgents as migrateAgentBudgets } from './migrate.js';
@@ -20,6 +20,8 @@ function allocation(row: AllocationRow, currency: string): BudgetAllocation {
 }
 const requestOf = (value: BudgetAllocation): AllocationRequest => ({ tenantId: value.tenantId, projectId: value.projectId, taskId: value.taskId, allocationId: value.allocationId, agent: value.agent, budget: value.budget });
 const fingerprint = (task: TaskRow): string => digest({ tenantId: task.tenant_id, taskId: task.task_id, workflow: task.workflow, version: task.version, input: task.input, maxAttempts: task.max_attempts, enqueueAt: task.enqueue_identity });
+// The read-only projection must use the same original row codecs and task identity as budget writes.
+export {project as decodeBudgetProject,allocation as decodeBudgetAllocation,fingerprint as budgetTaskFingerprint};
 /** Task → project → allocation lock order. No transaction spans a model call. */
 export class PostgresBudgetLedger implements BudgetLedger {
   constructor(private readonly pool: Pool) {}
@@ -56,7 +58,13 @@ export class PostgresBudgetLedger implements BudgetLedger {
   }
   async allocate(input: AllocationRequest): Promise<BudgetAllocation> {
     const request = budgetData(AllocationRequest, input);
-    return this.transaction(async client => {
+    return this.transaction(client=>this.allocateUsing(client,request));
+  }
+  /** Trusted host composition only. No nested transaction or pool checkout; preserve task → project → allocation lock order. */
+  async allocateInTransaction(client:PoolClient,input:AllocationRequestValue):Promise<BudgetAllocation>{
+    return this.allocateUsing(client,budgetData(AllocationRequest,input));
+  }
+  private async allocateUsing(client:PoolClient,request:AllocationRequestValue):Promise<BudgetAllocation>{
       const task = await this.task(client, request); const definition = await this.lockedProject(client, request);
       const existing = await client.query<AllocationRow>('SELECT * FROM camery_agents.budget_allocations WHERE tenant_id=$1 AND task_id=$2 FOR UPDATE', [request.tenantId, request.taskId]);
       if (existing.rows[0]) {
@@ -73,11 +81,14 @@ export class PostgresBudgetLedger implements BudgetLedger {
       for (const key of ['steps', 'tokens', 'costMicros'] as const) if (integer(used[key]) + BigInt(amounts[key]) > BigInt(definition.limits[key])) throw new BudgetLedgerError('PROJECT_BUDGET_LIMIT');
       const result = await client.query<AllocationRow>("INSERT INTO camery_agents.budget_allocations(tenant_id,project_id,allocation_id,task_id,agent,task_fingerprint,reserved_steps,reserved_tokens,reserved_cost,state) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,'held') RETURNING *", [request.tenantId, request.projectId, request.allocationId, request.taskId, canonical(request.agent), fingerprint(task), amounts.steps, amounts.tokens, amounts.costMicros]);
       if (result.rowCount !== 1) throw new BudgetLedgerError('BUDGET_WRITE_FAILED'); await this.event(client, request, request.allocationId, 'allocated', request); return allocation(result.rows[0]!, definition.currency);
-    });
   }
   async settleConfirmed(input: ConfirmSettlement): Promise<BudgetAllocation> {
     const confirmed = budgetData(ConfirmSettlement, input);
-    return this.transaction(async client => {
+    return this.transaction(client=>this.settleUsing(client,confirmed));
+  }
+  /** Trusted same-database host composition, preserving task → project → allocation locks. */
+  async settleConfirmedInTransaction(client:PoolClient,input:ConfirmSettlement):Promise<BudgetAllocation>{return this.settleUsing(client,budgetData(ConfirmSettlement,input));}
+  private async settleUsing(client:PoolClient,confirmed:ConfirmSettlement):Promise<BudgetAllocation>{
       const task = await this.task(client, confirmed); const definition = await this.lockedProject(client, confirmed);
       const result = await client.query<AllocationRow>('SELECT * FROM camery_agents.budget_allocations WHERE tenant_id=$1 AND project_id=$2 AND allocation_id=$3 FOR UPDATE', [confirmed.tenantId, confirmed.projectId, confirmed.allocationId]); const row = result.rows[0];
       if (!row || row.task_id !== confirmed.taskId || row.task_fingerprint !== fingerprint(task)) throw new BudgetLedgerError('ALLOCATION_CONFLICT');
@@ -90,7 +101,6 @@ export class PostgresBudgetLedger implements BudgetLedger {
       // A confirmed bill may exceed its quote: preserve the debt rather than discarding spent money.
       const updated = await client.query<AllocationRow>("UPDATE camery_agents.budget_allocations SET state='settled',actual_steps=$4,actual_tokens=$5,actual_cost=$6,actor_id=$7,receipt_id=$8,reference=$9,settlement_digest=$10 WHERE tenant_id=$1 AND project_id=$2 AND allocation_id=$3 AND state='held' RETURNING *", [confirmed.tenantId, confirmed.projectId, confirmed.allocationId, confirmed.actual.steps, confirmed.actual.tokens, confirmed.actual.costMicros, confirmed.actorId, confirmed.receiptId, confirmed.reference, identity]);
       if (updated.rowCount !== 1) throw new BudgetLedgerError('BUDGET_WRITE_FAILED'); await this.event(client, confirmed, confirmed.allocationId, 'settled', confirmed); return allocation(updated.rows[0]!, definition.currency);
-    });
   }
   async project(input: { tenantId: string; projectId: string }): Promise<ProjectBudgetSnapshot> {
     const key = budgetData(ProjectBudgetKey, input);

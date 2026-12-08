@@ -18,6 +18,8 @@ import {authorizeScreenplayHost} from './host.js';
 import type {PostgresScreenplayStore} from './store.js';
 import type {PostgresOutlineStore} from '../../outline/node/store.js';
 import type {ScreenplayNativeMapping} from './native-mapping.js';
+import type {ScreenplayReview} from './contracts.js';
+import {CONTINUITY_DRAFT_BYTES,ContinuityDraftSchema} from '../../continuity/contracts.js';
 const Selection=z.strictObject({scope:ContinuityScopeSchema,target:ContinuityTargetSchema,changeId:StableId});
 const same=(a:unknown,b:unknown)=>canonicalContinuity(a,SCREENPLAY_CONTEXT_BYTES)===canonicalContinuity(b,SCREENPLAY_CONTEXT_BYTES);
 function refuse(path:string):never{throw new ScreenplayError('CONFLICT','screenplay handoff',path);}
@@ -62,6 +64,13 @@ function writingData(context:ScreenplayContext){
   // A supported v07→v08 upgrade adds ledger capacity, not new screenplay prose; compare all actual writing data.
   const {snapshotRevision:_revision,nativeContext:_native,schemaVersion:_schema,...writing}=context;return writing;
 }
+/** Project only reviewed local events onto the exact native references from the original mapping. No adoption authority is granted. */
+export function screenplayContinuityDraft(mapping:ScreenplayNativeMapping,review:ScreenplayReview){
+  if(mapping.reviewDigest!==review.digest)refuse('reviewed continuity mapping');
+  const references=new Map(mapping.events.map(row=>[row.localId,row.ref]));
+  const draft={version:1 as const,episodeId:review.output.draft.episodeId,events:review.output.draft.continuity.map(event=>{const actual=references.get(event.evidence.event.id);if(!actual)refuse('reviewed continuity event');return {...event,evidence:{event:actual,quote:event.evidence.quote}};})};
+  return freezeScreenplay(captureScreenplay(ContinuityDraftSchema,draft,'native screenplay continuity draft',CONTINUITY_DRAFT_BYTES));
+}
 /** Caller owns a READ COMMITTED transaction. Script locks and adopted ledger are separate durable milestones. */
 export async function readScreenplayHandoff(client:PoolClient,input:unknown,store:Store,outline:Pick<PostgresOutlineStore,'readForAdoption'>,host:unknown){
   const selection=freezeScreenplay(captureScreenplay(Selection,input,'screenplay handoff selection',2048));authorizeScreenplayHost(host,'screenplay:read',selection.scope);
@@ -72,7 +81,7 @@ export async function readScreenplayHandoff(client:PoolClient,input:unknown,stor
     const current=await readScreenplaySource(client,{scope:selection.scope,target:selection.target,episodeId:p.context.episode.id,rules:p.context.rules},outline);
     if(!same(writingData(p.context),writingData(current.context)))refuse('current writing dependencies');
     screenplayBody(m,current.head,p.context.episode.id,proof.receipt.actor.id,current.context.nativeContext);
-    const references=new Map(m.events.map(row=>[row.localId,row.ref])),draft={version:1 as const,episodeId:p.context.episode.id,events:review.output.draft.continuity.map(event=>({...event,evidence:{event:references.get(event.evidence.event.id)!,quote:event.evidence.quote}}))};
+    const draft=screenplayContinuityDraft(m,review);
     const candidate=createContinuityCandidate(selection.scope,current.context.nativeContext,draft,current.previous?.ledger??null);
     if(candidate.issues.some(row=>row.severity==='error'))throw new ScreenplayError('INCOMPLETE','actual screenplay continuity','issues');
     const adopted=await resolveContinuityNativePredecessor(client,{scope:selection.scope,target:selection.target,episodeId:p.context.episode.id});

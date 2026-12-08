@@ -1,6 +1,6 @@
 import type {PoolClient} from 'pg';
-import {ChangeSetV08,StoryboardPackageV08} from '@camery/ir';
-import type {ContinuitySnapshot,StoryboardPackageV08 as NativePackage} from '@camery/ir';
+import {ContinuityChangeSet,ContinuityStoryboardPackage} from '@camery/ir';
+import type {ContinuitySnapshot,ContinuityStoryboardPackage as NativePackage} from '@camery/ir';
 import {captureContinuity} from '../boundary.js';
 import {CONTINUITY_CONTEXT_BYTES,ContinuityError} from '../contracts.js';
 import {canonicalContinuity,continuityDigest} from './digest.js';
@@ -32,7 +32,7 @@ export function enqueueContinuityLegacyFreshness(snapshot:LegacySnapshot,walk:Co
 export async function enqueueContinuityNativeProof(client:PoolClient,previous:TypedPrevious,snapshot:ContinuitySnapshot,audit:{actor_id:string;scope:{kind:string;id:string};from_revision:number;to_revision:number;at:string},request:unknown,walk:ContinuityProofWalk):Promise<void>{
   const binding=await readContinuityNativeBinding(client,previous.target,previous.changeId),receipt=await readContinuityNativeReceipt(client,previous.target,previous.changeId);
   if(!binding||!receipt)refuse('UNADOPTED_SNAPSHOT','missing human/native proof');
-  const native=captureContinuity(ChangeSetV08,request,'actual continuity request',CONTINUITY_NATIVE_RECORD_BYTES);
+  const native=captureContinuity(ContinuityChangeSet,request,'actual continuity request',CONTINUITY_NATIVE_RECORD_BYTES);
   if(binding.key.tenantId!==previous.scope.tenantId||binding.key.projectId!==previous.scope.projectId||binding.key.candidateId!==previous.id||binding.episodeId!==snapshot.episode_id||binding.sourceRevision!==previous.ledger.snapshotRevision||binding.sourceRevision!==receipt.fromRevision||binding.sourceRevision>=previous.adoptedRevision||!equal(binding.snapshot,previous.snapshot)||receipt.toRevision!==previous.adoptedRevision||!equal(receipt.snapshot,previous.snapshot)||!equal(receipt.key,binding.key)||!equal(receipt.target,binding.target)||receipt.bindingDigest!==binding.digest||receipt.reviewDigest!==binding.reviewDigest||previous.origin.bindingDigest!==binding.digest||previous.origin.reviewDigest!==binding.reviewDigest||receipt.ledgerDigest!==continuityDigest(previous.ledger,CONTINUITY_NATIVE_RECORD_BYTES)||binding.requestDigest!==continuityDigest(native,CONTINUITY_NATIVE_RECORD_BYTES)||!equal(native.author,binding.author))refuse('UNADOPTED_SNAPSHOT','human/native binding');
   if(receipt.actor.id!==audit.actor_id||receipt.at!==audit.at||receipt.scope.kind!==audit.scope.kind||receipt.scope.id!==audit.scope.id||receipt.scope.id!==binding.episodeId||receipt.fromRevision!==audit.from_revision||receipt.toRevision!==audit.to_revision)refuse('UNADOPTED_SNAPSHOT','native decision binding');
   walk.pending.push({binding,receipt,snapshot});
@@ -57,7 +57,7 @@ export async function drainContinuityNativeProofs(client:PoolClient,walk:Continu
     if(progress.review?.status!=='reviewed'||progress.review.digest!==binding.reviewDigest||progress.preparation.candidate.digest!==binding.candidateDigest||progress.preparation.source.snapshotRevision!==binding.sourceRevision||progress.preparation.source.packageDigest!==binding.packageDigest||!equal(progress.preparation.source.target,binding.target)||!equal(progress.review.output.ledger,snapshot.ledger))refuse('UNADOPTED_SNAPSHOT','historical human review');
     const rows=await client.query('SELECT package FROM camery_versioning.snapshots WHERE tenant_id=$1 AND project_id=$2 AND revision=$3',[binding.target.tenantId,binding.target.projectId,binding.sourceRevision]);
     if(rows.rows.length!==1)refuse('STORAGE_FAILED','historical mapping source');
-    const head=captureContinuity(StoryboardPackageV08,rows.rows[0].package,'historical native source',CONTINUITY_CONTEXT_BYTES);
+    const head=captureContinuity(ContinuityStoryboardPackage,rows.rows[0].package,'historical native source',CONTINUITY_CONTEXT_BYTES);
     // Recompile at the immutable original source; this does not claim that source is the current project head.
     const rebuilt=prepareContinuityNativeMapping({head,progress:{...progress,current:true},changeId:binding.changeId,snapshotId:binding.snapshot.id,operationId:binding.operationId,author:binding.author});
     if(!equal(rebuilt.binding,binding)||!equal(rebuilt.snapshot,snapshot)||receipt.ledgerDigest!==continuityDigest(rebuilt.snapshot.ledger,CONTINUITY_NATIVE_RECORD_BYTES))refuse('UNADOPTED_SNAPSHOT','replayed native request');

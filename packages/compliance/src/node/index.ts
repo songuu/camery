@@ -11,3 +11,5 @@ export type {PrecheckDispatch} from './dispatch.js';
 export {evaluatePrecheck} from './evaluation.js';
 export {batchTaskId,batchCallId,batchReference,CLASSIFICATION_WORKFLOW,CLASSIFICATION_WORKFLOW_VERSION} from './state.js';
 export type {ScanKey,ScanRun,Completion,PrecheckReview} from './state.js';
+export {ScanKeySchema,BatchTaskReferenceSchema,captureScanProgress,scanExecution,validateScanRun,MAX_BATCHES} from './state.js';
+export type {ComplianceHost,ComplianceAction} from './host.js';

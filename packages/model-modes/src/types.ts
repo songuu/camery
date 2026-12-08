@@ -11,8 +11,10 @@ export interface CallContext {
   tenantId: string; connectionId: string; modeDigest: string; idempotencyKey: string; signal: AbortSignal;
 }
 export interface HttpRequest {
-  method: 'GET' | 'POST'; path: string; body?: Json; effect: 'read' | 'submit'; responseType: 'json' | 'bytes';
+  method: 'GET' | 'POST'; path: string; body?: Json; imageUpload?: HttpImageUpload; effect: 'read' | 'submit'; responseType: 'json' | 'bytes';
 }
+/** One raster upload, no caller-provided multipart headers, paths, overwrite or arbitrary form fields. */
+export interface HttpImageUpload { filename:string;contentType:'image/png'|'image/jpeg'|'image/webp';bytes:Uint8Array }
 export interface HttpReply {
   status: number; contentType: string | null;
   body: { kind: 'json'; value: Json } | { kind: 'bytes'; base64: string };

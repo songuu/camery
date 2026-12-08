@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { digest, freeze, jsonCopy, Pin } from '@camery/methods';
 import type { Json } from '@camery/model-modes';
+import { AgentIssueSchema as IssueSchema, type AgentIssue } from './issue-schema.js';
 
 // oxlint-disable-next-line eslint/no-control-regex -- Reject control characters at this input boundary.
 const identity = z.string().min(1).max(200).refine(value => value.trim() === value && !/[\x00-\x1f\x7f]/.test(value));
@@ -67,13 +68,7 @@ export function transitionTask(input: AgentTask, change: TaskTransition): AgentT
   return freeze(next.data);
 }
 
-const IssueSchema = z.strictObject({ issueId: identity, taskId: identity, scope: Scope, objectId: identity,
-  path: z.string().max(1000).refine(value => (value === '' || value.startsWith('/')) && !/~(?![01])/u.test(value)),
-  severity: z.enum(['minor', 'major', 'critical']), problem: text, audienceImpact: text, suggestion: text,
-  ripple: z.array(text).max(100), evidenceScope: z.enum(['text', 'media']),
-});
-export {IssueSchema as AgentIssueSchema};
-export type AgentIssue = z.infer<typeof IssueSchema>;
+export { IssueSchema as AgentIssueSchema, type AgentIssue };
 /** Evidence scope is explicit: a text observation is not a rendered-media approval. */
 export function createIssue(input: AgentIssue): AgentIssue {
   const parsed = IssueSchema.safeParse(jsonCopy(input));

@@ -5,8 +5,7 @@ import type { DocumentScope } from '../session.js';
 import { textDigest, freeze } from '../data.js';
 import { ImportError } from '../types.js';
 import { validateImportedDocument } from '../document.js';
-import { importFountain, importScriptTable } from '../screenplay.js';
-import { importDocx } from './docx.js';
+import { parseScriptDocument } from './parse-script.js';
 import { documentKeys, documentTransaction } from './transaction.js';
 import type { SourceSummary, SourceList } from '../contracts.js';
 
@@ -60,14 +59,7 @@ export class PostgresScriptStore {
           throw new ImportError('CONFLICT', 'script identity');
         return { ...result, duplicate: true };
       }
-      let document;
-      if (command.format === 'docx') document = await importDocx(command.bytes);
-      else {
-        let text: string;
-        try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(command.bytes); } catch { throw new ImportError('MALFORMED_DOCUMENT', 'script encoding'); }
-        document = command.format === 'fountain' ? importFountain(text) : importScriptTable(text, command.format === 'tsv' ? '\t' : ',');
-      }
-      const validated = validateImportedDocument(document);
+      const validated = await parseScriptDocument(command.bytes, command.format);
       await client.query('INSERT INTO camery_ingest.scripts(tenant_id,project_id,document_id,format,title,original,original_digest,document) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)',
         [...documentKeys(scope), command.format, command.title, Buffer.from(command.bytes), digest, JSON.stringify(validated)]);
       return { summary: { documentId: scope.documentId, title: command.title, kind: 'script' as const, format: command.format, revision: 1 }, document: validated, duplicate: false };

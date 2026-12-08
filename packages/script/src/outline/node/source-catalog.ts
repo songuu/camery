@@ -8,7 +8,7 @@ import type { OutlineSourceList } from '../http.js';
 import { hash } from './data.js';
 
 const Kind=z.enum(['development','bible']);
-const Query=z.strictObject({tenantId:Id,projectId:Id,kind:Kind,cursor:z.string().min(1).max(512).optional()});
+const Query=z.strictObject({tenantId:Id,projectId:Id,kind:Kind,cursor:z.string().min(1).max(512).optional(),runId:Id.optional()}).refine(value=>value.cursor===undefined||value.runId===undefined);
 export type OutlineSourceCatalogQuery=z.infer<typeof Query>;
 export interface OutlineSourceCatalogReader {list(input:OutlineSourceCatalogQuery):Promise<OutlineSourceList>}
 const Stamp=z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$(?![\s\S])/).refine(value=>{
@@ -52,15 +52,17 @@ function earlier(at:string,id:string,previousAt:string,previousId:string):boolea
 export class PostgresOutlineSourceCatalog implements OutlineSourceCatalogReader {
   constructor(private readonly pool:Pool){}
   async list(input:OutlineSourceCatalogQuery):Promise<OutlineSourceList>{
-    const command=deepFreeze(capture(Query,input,'source catalog query',8192)),scope=hash({kind:'outline-source-catalog',tenantId:command.tenantId,projectId:command.projectId,sourceKind:command.kind});
+    const command=deepFreeze(capture(Query,input,'source catalog query',8192)),scope=hash({kind:'outline-source-catalog',tenantId:command.tenantId,projectId:command.projectId,sourceKind:command.kind,...(command.runId===undefined?{}:{runId:command.runId})});
     const cursor=command.cursor?decodeCursor(command.cursor,scope):null;
     const values:unknown[]=[command.tenantId,command.projectId];let where='r.tenant_id=$1 AND r.project_id=$2';
+    if(command.runId!==undefined){values.push(command.runId);where+=' AND r.run_id=$3';}
     if(cursor){values.push(cursor.at,cursor.runId);where+=' AND (r.created_at,r.run_id COLLATE "C") < ($3::timestamptz,$4::text COLLATE "C")';}
     try{
       const query=this.pool.query.bind(this.pool);
       const result=await query(`${command.kind==='development'?development:bible} WHERE ${where} ORDER BY r.created_at DESC,r.run_id COLLATE "C" DESC LIMIT 21`,values);
       const property=Object.getOwnPropertyDescriptor(result,'rows');if(!property||!('value' in property))throw new Error();
       const rows=capture(z.array(Row).max(21),property.value,'source catalog rows',65536),ids=new Set<string>();
+      if(command.runId!==undefined&&(rows.length>1||rows.some(row=>row.run_id!==command.runId)))throw new Error();
       let previous=cursor?{at:cursor.at,id:cursor.runId}:null;
       for(const row of rows){
         if(row.kind!==command.kind||row.tenant_id!==command.tenantId||row.project_id!==command.projectId||ids.has(row.run_id)||previous&&!earlier(row.created_at,row.run_id,previous.at,previous.id))throw new Error();

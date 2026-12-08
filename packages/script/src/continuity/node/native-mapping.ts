@@ -1,6 +1,6 @@
 import {z} from 'zod';
-import {ChangeSetV08,StableId,StoryboardPackageV08,validatePackage} from '@camery/ir';
-import type {ContinuityLedger,ContinuitySnapshot,LedgerEvidence,StoryboardPackageV08 as NativePackage} from '@camery/ir';
+import {ContinuityChangeSet,StableId,ContinuityStoryboardPackage,validatePackage} from '@camery/ir';
+import type {ContinuityLedger,ContinuitySnapshot,LedgerEvidence,ContinuityStoryboardPackage as NativePackage} from '@camery/ir';
 import {captureContinuity,freezeContinuity} from '../boundary.js';
 import {CONTINUITY_CONTEXT_BYTES,ContinuityError} from '../contracts.js';
 import {captureContinuityContext} from '../context.js';
@@ -55,7 +55,7 @@ function checkPrevious(head:NativePackage,previous:ContinuityPrevious|null,episo
 
 /** Integrity-only compilation. The native host must still bind this result to trusted storage, current authorization and one native transaction. */
 export function prepareContinuityNativeMapping(input:Input):ContinuityNativeMapping{
-  const raw=captureContinuity(Input,input,'native mapping input',CONTINUITY_CONTEXT_BYTES),head=captureContinuity(StoryboardPackageV08,raw.head,'native mapping head',CONTINUITY_CONTEXT_BYTES),progress=captureContinuity(Progress,raw.progress,'native mapping progress',CONTINUITY_RECORD_BYTES);
+  const raw=captureContinuity(Input,input,'native mapping input',CONTINUITY_CONTEXT_BYTES),head=captureContinuity(ContinuityStoryboardPackage,raw.head,'native mapping head',CONTINUITY_CONTEXT_BYTES),progress=captureContinuity(Progress,raw.progress,'native mapping progress',CONTINUITY_RECORD_BYTES);
   const p=progress.preparation,s=p.source,context=captureContinuityContext(head),scope=p.key;
   if(!progress.current)conflict('current source');
   if(progress.review?.status!=='reviewed')throw new ContinuityError('INCOMPLETE','native continuity mapping','review');
@@ -73,7 +73,7 @@ export function prepareContinuityNativeMapping(input:Input):ContinuityNativeMapp
   if(old&&old.version>=Number.MAX_SAFE_INTEGER)throw new ContinuityError('INPUT_LIMIT','native continuity mapping','snapshot.version');
   const snapshot:ContinuitySnapshot={id:raw.snapshotId,version:old?old.version+1:1,episode_id:s.episodeId,based_on:ledgerPins(head,review.output.ledger),ledger:review.output.ledger};
   const projected={...head,continuity_snapshots:old?head.continuity_snapshots.map(row=>row.id===old.id?snapshot:row):[...head.continuity_snapshots,snapshot]};if(!validatePackage(projected).valid)conflict('native projection');
-  const request=ChangeSetV08.parse({schema_version:'0.8.0-draft',id:raw.changeId,base_revision:head.revision.number,author:raw.author,status:'candidate',base_revisions:[...snapshot.based_on,...(old?[{id:old.id,version:old.version}]:[])],
+  const request=ContinuityChangeSet.parse({schema_version:head.schema_version,id:raw.changeId,base_revision:head.revision.number,author:raw.author,status:'candidate',base_revisions:[...snapshot.based_on,...(old?[{id:old.id,version:old.version}]:[])],
     ops:[old?{op_id:raw.operationId,op:'update',collection:'continuity_snapshots',target:old.id,set:{based_on:snapshot.based_on,ledger:snapshot.ledger}}:{op_id:raw.operationId,op:'add',collection:'continuity_snapshots',value:snapshot}]});
   const binding={version:1 as const,key:p.key,target:s.target,candidateDigest:candidate.digest,reviewDigest:review.digest,sourceRevision:s.snapshotRevision,packageDigest:s.packageDigest,episodeId:s.episodeId,changeId:raw.changeId,snapshot:{id:snapshot.id,version:snapshot.version},operationId:raw.operationId,author:raw.author,requestDigest:continuityDigest(request,CONTINUITY_NATIVE_RECORD_BYTES)};
   return freezeContinuity(captureContinuity(ContinuityNativeMappingSchema,{binding:{...binding,digest:continuityDigest(binding,CONTINUITY_NATIVE_RECORD_BYTES)},request,snapshot},'native mapping result',CONTINUITY_NATIVE_RECORD_BYTES));

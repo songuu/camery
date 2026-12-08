@@ -13,6 +13,13 @@ import type { CollaborationTransaction, CollaborationTransactions, StoredQuestio
 type Job = Extract<OutboxItem, { kind: 'enqueue' }>['payload'];
 type TaskRow = { task_id: string; tree_id: string; record: unknown; revision: string; durable_task_id: string | null; job: Job | null };
 type QuestionRow = { record: unknown; question_digest: string; gate_key: string | null; durable_task_id: string | null; gate_input_digest: string | null; outbox_id: string | null; delivered: boolean | null };
+/** Pure original question reconstruction, shared by the transactional writer and the read-only workbench. */
+export function decodeStoredAgentQuestion(row:QuestionRow,key:LogicalTaskKey):StoredQuestion{
+  const data=row.record as AgentQuestion,opened=createQuestion({questionId:data.questionId,taskId:data.taskId,scope:data.scope,objectIds:data.objectIds,prompt:data.prompt,choices:data.choices});
+  const expected=data.status==='answered'&&data.answer?submitQuestionAnswer(opened,{...data.scope,actorId:data.answer.actorId},data.answer.value,opened.questionDigest):opened;
+  if(data.taskId!==key.taskId||data.scope.tenantId!==key.tenantId||data.scope.projectId!==key.projectId||canonical(expected)!==canonical(data)||row.question_digest!==opened.questionDigest||((row.gate_key!==null)!==(row.durable_task_id!==null&&row.gate_input_digest===digest(opened))))throw new AgentPersistenceError('COLLABORATION_DATA_CORRUPT');
+  return freeze({question:expected,gateKey:row.gate_key,durableTaskId:row.durable_task_id,gateInputDigest:row.gate_input_digest,delivery:row.outbox_id===null?'none':row.delivered?'delivered':'pending'});
+}
 type PhysicalTask = { tenant_id: string; task_id: string; workflow: string; version: number; input: Json; output: Json; status: string; max_attempts: number; enqueue_at: Date };
 const stateFree = (task: ReturnType<typeof validateAgentTask>): unknown => { const { status: _status, output: _output, errorCode: _errorCode, ...body } = task; return body; };
 const number = (value: string): number => persistenceData(z.number().int().min(0).max(Number.MAX_SAFE_INTEGER), Number(value));
@@ -148,10 +155,7 @@ export class PostgresCollaborationStore implements CollaborationTransactions, Ou
     });
   }
   private question(row: QuestionRow, key: LogicalTaskKey): StoredQuestion {
-    const data = row.record as AgentQuestion; const opened = createQuestion({ questionId: data.questionId, taskId: data.taskId, scope: data.scope, objectIds: data.objectIds, prompt: data.prompt, choices: data.choices });
-    const expected = data.status === 'answered' && data.answer ? submitQuestionAnswer(opened, { ...data.scope, actorId: data.answer.actorId }, data.answer.value, opened.questionDigest) : opened;
-    if (data.taskId !== key.taskId || data.scope.tenantId !== key.tenantId || data.scope.projectId !== key.projectId || canonical(expected) !== canonical(data) || row.question_digest !== opened.questionDigest || ((row.gate_key !== null) !== (row.durable_task_id !== null && row.gate_input_digest === digest(opened)))) throw new AgentPersistenceError('COLLABORATION_DATA_CORRUPT');
-    return freeze({ question: expected, gateKey: row.gate_key, durableTaskId: row.durable_task_id, gateInputDigest: row.gate_input_digest, delivery: row.outbox_id === null ? 'none' : row.delivered ? 'delivered' : 'pending' });
+    return decodeStoredAgentQuestion(row,key);
   }
   private async questionTx(client: PoolClient, key: LogicalTaskKey, questionId: string): Promise<QuestionRow | undefined> { const result = await client.query<QuestionRow>('SELECT q.*,o.delivered FROM camery_agents.agent_questions q LEFT JOIN camery_agents.agent_outbox o ON o.tenant_id=q.tenant_id AND o.project_id=q.project_id AND o.outbox_id=q.outbox_id WHERE q.tenant_id=$1 AND q.project_id=$2 AND q.task_id=$3 AND q.question_id=$4', [key.tenantId, key.projectId, key.taskId, questionId]); return result.rows[0]; }
   private async openQuestionTx(client: PoolClient, key: LogicalTaskKey, task: StoredTask, input: QuestionInput, actor: string, suppliedGate?: string): Promise<StoredQuestion> {
