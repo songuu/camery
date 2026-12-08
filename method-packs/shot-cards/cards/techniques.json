@@ -1,0 +1,649 @@
+[
+  {
+    "id": "eyeline-pair",
+    "title": "视线交接",
+    "text": "以看向、被看对象和反应组成清楚的注意关系。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "dialogue",
+        "discovery"
+      ],
+      "keywords": [
+        "视线",
+        "正反打",
+        "看向",
+        "注意"
+      ],
+      "whenToUse": "观众需要确认某个反应究竟指向谁或什么。",
+      "steps": [
+        "先拍到角色明确的注意方向。",
+        "给出与该方向相容的对象画面。",
+        "回到角色时保留其对所见的下一项反应。"
+      ],
+      "watchFor": [
+        "画面左右不能代替实际场景轴线。",
+        "未知来源时不要自动把视线连到最近的对象。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium_close",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "axis-reanchor",
+    "title": "用共同画面更新轴线",
+    "text": "在人物关系改变后，重新给出可理解的共同空间。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "orientation",
+        "dialogue"
+      ],
+      "keywords": [
+        "轴线",
+        "重建",
+        "共同画面",
+        "方位"
+      ],
+      "whenToUse": "站位变化使原先的左右与视线关系需要更新。",
+      "steps": [
+        "明确指出哪一次人物移动改变了关系。",
+        "用共同画面交代双方和主要空间标记。",
+        "在新的关系清楚后，再拆成单人画面。"
+      ],
+      "watchFor": [
+        "共同画面不是任何越轴都能自动修好的保证。",
+        "场景参考仍需与实际采用布局和机位一致。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "full"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "pan"
+        ]
+      }
+    }
+  },
+  {
+    "id": "neutral-axis",
+    "title": "中性方向作过渡",
+    "text": "通过清楚展示方向变化，帮助观众理解新的观察位置。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "orientation",
+        "action"
+      ],
+      "keywords": [
+        "中性机位",
+        "过轴",
+        "方向",
+        "转向"
+      ],
+      "whenToUse": "叙事需要改变观察侧，而变化过程本身可被交代。",
+      "steps": [
+        "先保留一个能确认原运动或视线方向的画面。",
+        "在方向变化处给出可理解的中性或共同观察。",
+        "进入新侧后再次确认人物与目标关系。"
+      ],
+      "watchFor": [
+        "只靠居中构图不能证明轴线连续。",
+        "布局粗粒度方向不是精确光学或 180 度规则验收。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "full"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "pan"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foreground-layer",
+    "title": "前景建立观察位置",
+    "text": "用有来源的前景说明从哪里观察，而非随意挡住主体。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "orientation",
+        "suspense"
+      ],
+      "keywords": [
+        "前景",
+        "遮挡",
+        "观察",
+        "层次"
+      ],
+      "whenToUse": "观察者的位置或受限视野本身具有叙事意义。",
+      "steps": [
+        "选用场景中真实存在的边框、人物或道具作为前景。",
+        "保留足够主体信息，使行为仍可理解。",
+        "在观察关系改变时调整前景或揭示完整空间。"
+      ],
+      "watchFor": [
+        "遮挡不能掩盖关键因果信息。",
+        "前景物体的位置、尺寸和状态仍须来自实际场景。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "wide"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "depth-separate",
+    "title": "纵深区分行动层次",
+    "text": "把主行动和次行动放在观众能区分的不同空间层。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "orientation",
+        "power"
+      ],
+      "keywords": [
+        "纵深",
+        "前后景",
+        "双重行动",
+        "层次"
+      ],
+      "whenToUse": "两个同时发生的行动需要共处一幅画面，但主次应清楚。",
+      "steps": [
+        "确定本镜首先需要观众读取的行动。",
+        "为另一行动安排可辨认的不同深度或区域。",
+        "用动作先后引导注意，必要时拆镜明确结果。"
+      ],
+      "watchFor": [
+        "不能承诺模型稳定完成复杂多人调度。",
+        "景深可读性需要实际画面确认，不能只凭文字签发。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "full"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "negative-space",
+    "title": "留白承载等待",
+    "text": "把空出的方向变成等待某人或某事进入的空间。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "suspense",
+        "emotion"
+      ],
+      "keywords": [
+        "留白",
+        "等待",
+        "空位",
+        "构图"
+      ],
+      "whenToUse": "未出现的对象或可能发生的变化比当前动作更重要。",
+      "steps": [
+        "先让角色或动作建立对某个方向的关注。",
+        "保留该方向的可读空间。",
+        "在对象进入、期待落空或人物改变态度时结束等待。"
+      ],
+      "watchFor": [
+        "不要用任意留白替代未建立的叙事期待。",
+        "画幅与角色位置需要按实际版本重新考虑。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "wide"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "look-then-show",
+    "title": "先给发现者的反应",
+    "text": "延后展示对象，使观众先通过人物确认其分量。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "discovery",
+        "emotion"
+      ],
+      "keywords": [
+        "反应先行",
+        "揭示",
+        "发现者",
+        "延迟"
+      ],
+      "whenToUse": "人物对所见的反应比物件本身更能组织本次信息。",
+      "steps": [
+        "明确人物已经注意到某个对象。",
+        "让反应产生一项可观察的变化。",
+        "揭示对象，并使其足以解释刚才的反应。"
+      ],
+      "watchFor": [
+        "揭示不能与已经展示的视野发生矛盾。",
+        "延后对象需要具体信息价值，不只制造拖延。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "close",
+          "insert"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "reaction-delay",
+    "title": "让反应走完一拍",
+    "text": "在信息抵达后保留处理过程，而非只截取一个表情。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "emotion",
+        "dialogue"
+      ],
+      "keywords": [
+        "反应",
+        "停留",
+        "理解",
+        "停顿"
+      ],
+      "whenToUse": "人物需要时间消化一句话或一个结果。",
+      "steps": [
+        "确认信息已经被角色接收到。",
+        "保留思考、抑制或重新组织动作的过程。",
+        "在角色开始下一步行动时提供剪辑出口。"
+      ],
+      "watchFor": [
+        "没有可观察变化时应重新考虑保留长度。",
+        "卡片不指定通用秒数或表演成功标准。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium_close",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "insert-cause",
+    "title": "插镜服务动作因果",
+    "text": "用局部画面补足一个关键接触或状态变化。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "action",
+        "discovery"
+      ],
+      "keywords": [
+        "插镜",
+        "手部",
+        "因果",
+        "局部"
+      ],
+      "whenToUse": "全景不足以辨认导致结果的那一项操作。",
+      "steps": [
+        "确定观众缺少的是哪一个具体因果信息。",
+        "在局部中展示操作前后状态的差别。",
+        "回到主行动时接续已经改变的状态。"
+      ],
+      "watchFor": [
+        "插镜不是重复展示同一动作的理由。",
+        "手部、道具和接触连续性需实际素材确认。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "insert",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "detail-check",
+    "title": "让证据有可辨认条件",
+    "text": "在信息尺寸、持续时间和后续反应之间建立对应。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "discovery",
+        "suspense"
+      ],
+      "keywords": [
+        "证据",
+        "文字",
+        "细节",
+        "辨认"
+      ],
+      "whenToUse": "某项物件细节或文字会影响观众对事件的判断。",
+      "steps": [
+        "明确需要读懂的最小信息。",
+        "为它选择足够清楚的画面尺度和背景关系。",
+        "用角色求证或后果确认观众应如何使用这项信息。"
+      ],
+      "watchFor": [
+        "生成画面中的文字不能仅凭提示词认定准确。",
+        "若无法清楚呈现，应改用经确认的道具或分镜方案。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "insert",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "motivated-move",
+    "title": "运镜有明确的注意目标",
+    "text": "让移动由行动或信息变化引发，并在新信息成立时结束。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "action",
+        "discovery"
+      ],
+      "keywords": [
+        "运镜",
+        "跟随",
+        "推动",
+        "注意"
+      ],
+      "whenToUse": "镜头移动能提供固定构图无法同时读清的关系变化。",
+      "steps": [
+        "先说明开始移动前观众正在看什么。",
+        "用角色移动或新的注意目标引发运镜。",
+        "让终点构图承载新增信息，并保留可剪辑出口。"
+      ],
+      "watchFor": [
+        "不为增加动感随意叠加多种运动。",
+        "轨迹与时长须结合所选模式能力，不由卡片保证。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "wide"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "track",
+          "pan",
+          "push"
+        ]
+      }
+    }
+  },
+  {
+    "id": "static-pressure",
+    "title": "固定构图积累压力",
+    "text": "让人物与环境的变化承担压力，摄影机保持一个明确立场。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "suspense",
+        "emotion"
+      ],
+      "keywords": [
+        "固定机位",
+        "压力",
+        "静止",
+        "持续"
+      ],
+      "whenToUse": "同一构图中有足以逐步改变观众判断的行动。",
+      "steps": [
+        "选择能容纳关键变化的初始构图。",
+        "让动作、距离或场内声音逐步改变画面的含义。",
+        "在关系变化成立时结束，而非仅等待时间过去。"
+      ],
+      "watchFor": [
+        "静止不是省略场面调度的借口。",
+        "时长和动作密度仍需按实际片段判断。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "focus-attention",
+    "title": "注意从一层转向另一层",
+    "text": "通过可读的主体变化，交接一幅画面中的关注对象。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "discovery",
+        "power"
+      ],
+      "keywords": [
+        "注意转移",
+        "焦点",
+        "景深",
+        "转移"
+      ],
+      "whenToUse": "两个对象共处一幅画面，而观众需要依次理解它们。",
+      "steps": [
+        "先以动作或构图明确第一个关注对象。",
+        "在信息变化处让另一对象成为新的行动中心。",
+        "若景深或主体稳定性不足，明确改用两镜完成交接。"
+      ],
+      "watchFor": [
+        "此卡不声明所选模式支持精确焦点控制。",
+        "注意交接应靠实际可读的画面确认。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "scale-shift",
+    "title": "景别变化标记关系变化",
+    "text": "每次靠近或离开都回答一个新的叙事问题。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "emotion",
+        "power"
+      ],
+      "keywords": [
+        "景别",
+        "远近",
+        "特写",
+        "关系变化"
+      ],
+      "whenToUse": "同一场中，观众需要从空间关系转向具体反应或反过来。",
+      "steps": [
+        "确定原景别已经交代的信息。",
+        "在关系或注意发生变化后，切换读取尺度。",
+        "用新景别展示原先无法充分辨认的变化。"
+      ],
+      "watchFor": [
+        "更近不自动等于情绪更强。",
+        "景别与实际构图尺度相关，不能据此推算固定焦距。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "frame-within",
+    "title": "框内空间说明处境",
+    "text": "用场景中的真实边界，表达被隔开、被观察或被限制的关系。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "power",
+        "emotion"
+      ],
+      "keywords": [
+        "门框",
+        "窗框",
+        "隔离",
+        "框中框"
+      ],
+      "whenToUse": "一个现有空间边界与人物处境存在明确联系。",
+      "steps": [
+        "交代边界位于谁与谁之间。",
+        "让人物行动与边界发生实际关系。",
+        "在越过、关闭或放弃越过时更新构图含义。"
+      ],
+      "watchFor": [
+        "边界须保持场景原有尺寸和位置。",
+        "不要把任何框中框都解释成角色被囚禁。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "wide"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cut-on-action",
+    "title": "以动作阶段连接两镜",
+    "text": "让切点前后接续同一项可识别动作的不同阶段。",
+    "shot": {
+      "family": "technique",
+      "intents": [
+        "action",
+        "transition"
+      ],
+      "keywords": [
+        "动作接切",
+        "剪辑点",
+        "匹配",
+        "连续"
+      ],
+      "whenToUse": "同一动作需要从一个观察尺度或方向切到另一个。",
+      "steps": [
+        "明确动作开始、关键接触和完成三个阶段。",
+        "选择一个能辨认运动趋势的阶段切出。",
+        "让后一镜接续相容的方向、状态与时间。"
+      ],
+      "watchFor": [
+        "不能用接切掩盖道具状态或人物位置矛盾。",
+        "取用 in/out 与速度需按实际素材精确编排。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "full",
+          "medium",
+          "insert"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "track"
+        ]
+      }
+    }
+  }
+]

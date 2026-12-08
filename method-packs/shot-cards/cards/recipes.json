@@ -1,0 +1,971 @@
+[
+  {
+    "id": "dialogue-orientation",
+    "title": "对话先交代关系",
+    "text": "先让观众知道两人在怎样的关系里说话，再决定切到谁。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "dialogue",
+        "orientation"
+      ],
+      "keywords": [
+        "正反打",
+        "双人",
+        "谈话",
+        "关系"
+      ],
+      "whenToUse": "进入一场新对话，空间或双方距离尚未建立。",
+      "steps": [
+        "用一幅同时容纳双方的画面交代位置与距离。",
+        "在一句具有立场的话后，切向正在承受影响的人。",
+        "需要更新关系时再回到共同画面，呈现距离是否改变。"
+      ],
+      "watchFor": [
+        "不要仅按台词句号轮流切人。",
+        "正反打需延续实际视线与轴线，卡片不提供自动方向证明。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dialogue-challenge",
+    "title": "问句留下压力",
+    "text": "提问后的空隙属于被问的人，回答可以晚于表情。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "dialogue",
+        "suspense"
+      ],
+      "keywords": [
+        "质问",
+        "审问",
+        "问答",
+        "沉默"
+      ],
+      "whenToUse": "问题要求对方作出承诺，而不是单纯传递资料。",
+      "steps": [
+        "交代提问者正在看谁。",
+        "问题结束后保留被问者的反应，不急着填入回答。",
+        "以回答、避开视线或一个具体动作结束这轮压力。"
+      ],
+      "watchFor": [
+        "停顿必须仍有可观察的变化。",
+        "不要把无动作的延长当作必然有效的悬念。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium_close",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dialogue-conceal",
+    "title": "同话不同知情",
+    "text": "让说话内容和接收者所知之间产生可见的落差。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "dialogue",
+        "discovery"
+      ],
+      "keywords": [
+        "隐瞒",
+        "试探",
+        "知情差",
+        "秘密"
+      ],
+      "whenToUse": "双方拥有不同信息，观众需要看见一次试探的结果。",
+      "steps": [
+        "先确定本轮观众已经知道的事实。",
+        "让一方提出带有双重意义的普通话题。",
+        "切到另一方对关键词的细小反应，再决定是否揭示原因。"
+      ],
+      "watchFor": [
+        "不能凭这张卡替角色新增知情事实。",
+        "反应应对应实际剧本证据，避免无来由的意味深长。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "discover-detail",
+    "title": "小物件改变解释",
+    "text": "把一项细节作为重新理解场面的依据，而不只是装饰插镜。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "discovery",
+        "suspense"
+      ],
+      "keywords": [
+        "线索",
+        "发现",
+        "证据",
+        "物件"
+      ],
+      "whenToUse": "角色或观众需要从一个具体细节得到新解释。",
+      "steps": [
+        "先给出角色当前的注意方向。",
+        "展示能支持新解释的物件状态或局部变化。",
+        "回到角色的下一步行动，说明这个发现产生了后果。"
+      ],
+      "watchFor": [
+        "细节需要在当前画面尺度下可辨认。",
+        "不得用插镜暗示剧本中尚不存在的事实。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "insert",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "discover-room",
+    "title": "进入空间再发现异常",
+    "text": "先建立正常空间，再让一个不合常理的位置吸引注意。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "discovery",
+        "orientation"
+      ],
+      "keywords": [
+        "房间",
+        "空间",
+        "异常",
+        "搜索"
+      ],
+      "whenToUse": "角色首次进入一个有关键空间信息的场所。",
+      "steps": [
+        "交代入口与主要活动区域。",
+        "沿角色搜索的方向逐步显露空间。",
+        "在异常被看清后停住，留出辨认与反应的机会。"
+      ],
+      "watchFor": [
+        "参考视图中的门窗方位必须和当前场景一致。",
+        "不要在一次移动里塞入多个无法辨认的发现。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "pan",
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "discover-offscreen",
+    "title": "先听见再确认来源",
+    "text": "把画外信号变成一次明确的看与确认。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "discovery",
+        "suspense"
+      ],
+      "keywords": [
+        "画外",
+        "声源",
+        "回头",
+        "未知"
+      ],
+      "whenToUse": "画外声音或动作引发角色寻找来源。",
+      "steps": [
+        "保留角色接收到信号时的画面。",
+        "表现角色转向或停下的具体反应。",
+        "揭示来源，或明确保留尚未得到回答的方向。"
+      ],
+      "watchFor": [
+        "声音出现的时间由真实声音编排决定。",
+        "保持未知要有叙事理由，不靠任意藏起本应看见的对象。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium_close",
+          "wide"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "pan"
+        ]
+      }
+    }
+  },
+  {
+    "id": "emotion-restraint",
+    "title": "克制中的情绪变化",
+    "text": "用动作被压住的过程表达情绪，而不要求角色立即爆发。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "emotion",
+        "dialogue"
+      ],
+      "keywords": [
+        "克制",
+        "忍住",
+        "情绪特写",
+        "压抑"
+      ],
+      "whenToUse": "人物需要维持体面，但某个信息改变了其内在状态。",
+      "steps": [
+        "选一个能看见手势或呼吸变化的构图。",
+        "让信息抵达后，保留动作将要发生又被收回的过程。",
+        "在角色恢复表面秩序或作出下一动作时结束。"
+      ],
+      "watchFor": [
+        "表演细节必须能在所选景别辨认。",
+        "不要依赖模型一定能稳定生成微表情。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium_close",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "emotion-break",
+    "title": "从维持到失守",
+    "text": "先建立人物一直维持的姿态，再用变化标出失守。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "emotion",
+        "power"
+      ],
+      "keywords": [
+        "崩溃",
+        "失守",
+        "情绪爆发",
+        "转折"
+      ],
+      "whenToUse": "一个打击使人物原有的控制方式不再成立。",
+      "steps": [
+        "先给维持状态一个可见的基准。",
+        "让打击抵达，并观察姿态、距离或动作如何改变。",
+        "在新状态形成后给出结果，不只截取最大的表情。"
+      ],
+      "watchFor": [
+        "避免用突兀近景代替缺失的情绪铺垫。",
+        "动作幅度要符合既有角色与场面条件。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "close"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "push"
+        ]
+      }
+    }
+  },
+  {
+    "id": "decision-commit",
+    "title": "把决定拍成行动",
+    "text": "用一项难以收回的动作承接人物的决定。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "decision",
+        "action"
+      ],
+      "keywords": [
+        "选择",
+        "承诺",
+        "决定",
+        "行动"
+      ],
+      "whenToUse": "角色从犹豫转向执行，观众需要确认选择已经发生。",
+      "steps": [
+        "展示决定前仍可撤回的状态。",
+        "选择一个具体动作作为承诺的边界。",
+        "让动作的第一项后果进入画面。"
+      ],
+      "watchFor": [
+        "动作不是替剧本补写动机。",
+        "不要同时安排过多象征物分散决定的焦点。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "insert"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "power-reverse",
+    "title": "同一空间里的权力翻转",
+    "text": "利用谁靠近、谁退开、谁占据出口的变化表现关系改变。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "power",
+        "dialogue"
+      ],
+      "keywords": [
+        "反转",
+        "压制",
+        "权力",
+        "位置"
+      ],
+      "whenToUse": "谈判或冲突中，双方控制局面的能力发生变化。",
+      "steps": [
+        "先建立双方在共同空间中的位置。",
+        "在关键话语或证据出现后安排一次明确的位置变化。",
+        "回到共同构图，让观众比较新的距离与通路。"
+      ],
+      "watchFor": [
+        "高低角度不是权力变化的自动替代品。",
+        "站位变化应有角色行动依据。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "track"
+        ]
+      }
+    }
+  },
+  {
+    "id": "threat-distance",
+    "title": "威胁通过距离逼近",
+    "text": "让安全距离逐步失效，使威胁成为空间事实。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "suspense",
+        "power"
+      ],
+      "keywords": [
+        "逼近",
+        "威胁",
+        "退路",
+        "距离"
+      ],
+      "whenToUse": "威胁对象和人物处于能持续比较的同一空间。",
+      "steps": [
+        "交代人物可利用的距离和退路。",
+        "让威胁通过一次清楚的移动缩小余地。",
+        "拍到人物应对距离变化的选择。"
+      ],
+      "watchFor": [
+        "不能无解释地改变场景尺寸或出口位置。",
+        "靠近镜头的对象并不自动等于靠近角色。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "track"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pursuit-map",
+    "title": "追逐先给路线",
+    "text": "先让观众知道追逐在往哪里走，再增加速度感。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "pursuit",
+        "orientation"
+      ],
+      "keywords": [
+        "追逐",
+        "路线",
+        "逃跑",
+        "方向"
+      ],
+      "whenToUse": "追逐将经过分岔、障碍或重要的空间边界。",
+      "steps": [
+        "交代追者、逃者和下一目标的相对位置。",
+        "在关键障碍前给出可识别的方向线索。",
+        "越过障碍后更新双方位置，确认追逐结果。"
+      ],
+      "watchFor": [
+        "快速切换不能补救路线信息缺失。",
+        "同一段生成素材复用时仍要确认运动方向。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "full"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "track",
+          "pan"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pursuit-choice",
+    "title": "追逐中的分岔决定",
+    "text": "把路线选择变成带代价的角色行动。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "pursuit",
+        "decision"
+      ],
+      "keywords": [
+        "岔路",
+        "逃生",
+        "抉择",
+        "阻挡"
+      ],
+      "whenToUse": "追逐者或逃跑者必须在两个可理解的路径间选择。",
+      "steps": [
+        "先在画面中建立两条路线的差别。",
+        "在压力抵达时拍到角色选定其中一条。",
+        "用障碍、失去的距离或新风险交代选择代价。"
+      ],
+      "watchFor": [
+        "路径不能只存在于对白而在画面中无法区分。",
+        "不要替角色发明另一条未建立的捷径。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "track"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arrival-reveal",
+    "title": "先有影响再见来者",
+    "text": "通过环境中人的反应建立来者的影响，再呈现本人。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "power",
+        "discovery"
+      ],
+      "keywords": [
+        "登场",
+        "来者",
+        "出场",
+        "反应"
+      ],
+      "whenToUse": "人物登场的意义在于其对现场关系的改变。",
+      "steps": [
+        "先看现场原本在做什么。",
+        "让现场注意、动作或秩序因来者发生变化。",
+        "揭示来者，并交代其看向的对象或占据的位置。"
+      ],
+      "watchFor": [
+        "反应应来自既有角色关系。",
+        "遮挡来者不能损害观众对事件因果的理解。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "pan"
+        ]
+      }
+    }
+  },
+  {
+    "id": "departure-remain",
+    "title": "离开后留下的人",
+    "text": "通过留下者与空位的关系表达离开的后果。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "emotion",
+        "aftermath"
+      ],
+      "keywords": [
+        "离开",
+        "告别",
+        "留下",
+        "空位"
+      ],
+      "whenToUse": "离开比旅程本身更重要，场面重点是关系中断。",
+      "steps": [
+        "建立离开者和留下者的共同画面。",
+        "让离开动作完整跨过一个明确边界。",
+        "保留留下者或空位，直到出现可观察的新状态。"
+      ],
+      "watchFor": [
+        "不要用空镜延长代替人物的实际变化。",
+        "离场方向应延续已经建立的场景方位。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "action-chain",
+    "title": "动作按因果接续",
+    "text": "用能被看懂的起因、接触和结果组织一段动作。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "action",
+        "orientation"
+      ],
+      "keywords": [
+        "动作",
+        "因果",
+        "接触",
+        "结果"
+      ],
+      "whenToUse": "一项动作改变道具、环境或另一人物的状态。",
+      "steps": [
+        "给出发动动作前的目标和位置。",
+        "让关键接触在一个可辨认的画面中发生。",
+        "用结果状态收尾，并保留后续动作所需的位置关系。"
+      ],
+      "watchFor": [
+        "不要要求一张插镜同时解释多个接触点。",
+        "复杂接触可能需要分镜拆解与实际模型能力评估。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "full",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static",
+          "track"
+        ]
+      }
+    }
+  },
+  {
+    "id": "action-price",
+    "title": "动作之后看代价",
+    "text": "把动作造成的损失或改变作为下一镜的真正内容。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "action",
+        "aftermath"
+      ],
+      "keywords": [
+        "代价",
+        "损失",
+        "受伤",
+        "后果"
+      ],
+      "whenToUse": "动作的叙事意义在于人物随后必须承担的变化。",
+      "steps": [
+        "保留足以认清行动结果的信息。",
+        "切到人物发现代价的具体证据。",
+        "让其根据新状态调整下一步行动。"
+      ],
+      "watchFor": [
+        "不能由镜头卡自行增加受伤或财产损失事实。",
+        "结果与发生动作的场次和时间必须连续。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "insert"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "time-routine",
+    "title": "同一动作里的时间推进",
+    "text": "用同一可识别动作的状态变化压缩一段过程。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "time",
+        "transition"
+      ],
+      "keywords": [
+        "蒙太奇",
+        "时间",
+        "重复",
+        "过程"
+      ],
+      "whenToUse": "需要省略重复劳动或等待，同时保留进展感。",
+      "steps": [
+        "选一个能稳定比较的构图或动作节点。",
+        "在各次出现中只改变能说明进度的关键状态。",
+        "以完成、失败或意外中断结束重复。"
+      ],
+      "watchFor": [
+        "服装、道具和环境变化要有明确时间来源。",
+        "不要让重复片段形成虚假的工作量或时间证明。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "insert"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "parallel-deadline",
+    "title": "两条行动共享一个期限",
+    "text": "每次切换都更新离目标还有多远，而非平均分配镜头。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "time",
+        "suspense"
+      ],
+      "keywords": [
+        "交叉剪辑",
+        "期限",
+        "并行",
+        "倒计时"
+      ],
+      "whenToUse": "两条实际同时推进的行动将在同一结果上相遇。",
+      "steps": [
+        "为两条行动分别建立位置和目标。",
+        "在每次切回时展示一个真实的进展或阻碍。",
+        "在交汇前明确双方与共同期限的关系。"
+      ],
+      "watchFor": [
+        "并置不应暗示剧本没有确立的同时性。",
+        "不要让计时道具与已发生的动作时长自相矛盾。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "transition-shape",
+    "title": "形状承接转场",
+    "text": "利用两个场面中确实存在的形状关系引导视线。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "transition",
+        "time"
+      ],
+      "keywords": [
+        "匹配转场",
+        "形状",
+        "图形",
+        "承接"
+      ],
+      "whenToUse": "需要跨场或跨时，但希望视线落点保持连贯。",
+      "steps": [
+        "确定前一场最后被观众关注的形状。",
+        "为后一场选择功能明确且形态可比较的对象。",
+        "在相近的画面区域承接，再及时交代新场景。"
+      ],
+      "watchFor": [
+        "形状相似不等于两个道具在故事中有关联。",
+        "不要为转场效果凭空增加道具。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "insert",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "transition-sound",
+    "title": "用声源引出下一场",
+    "text": "用下一场有来处的声音帮助观众跨越画面边界。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "transition",
+        "discovery"
+      ],
+      "keywords": [
+        "声音转场",
+        "声桥",
+        "声源",
+        "下一场"
+      ],
+      "whenToUse": "后一场的声音可以先引起注意，且声音来源可被确认。",
+      "steps": [
+        "确定后一场真实存在的声源。",
+        "在前一画面尾部安排有意的声音进入。",
+        "切到新场后给出来源或足够清楚的空间解释。"
+      ],
+      "watchFor": [
+        "声音提前量需要在真实音频时间线上明确编排。",
+        "声桥不能被当成两个场景实际连通的证明。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "transition-contrast",
+    "title": "状态反差转场",
+    "text": "用有意的状态反差强调变化，并尽快说明新的时空。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "transition",
+        "emotion"
+      ],
+      "keywords": [
+        "反差",
+        "冷热",
+        "静动",
+        "转场"
+      ],
+      "whenToUse": "两场的情绪或行动状态需要形成鲜明比较。",
+      "steps": [
+        "明确前一场以什么状态结束。",
+        "让后一场的首个可读动作或构图形成比较。",
+        "补足新场的角色、地点或时间信息。"
+      ],
+      "watchFor": [
+        "反差应支持剧情含义，而非只追求刺激。",
+        "光线和色彩仍来自本场创作与已有场景规格。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "medium"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hook-question",
+    "title": "一项可回答的画面问题",
+    "text": "先提出具体问题，再让观众看到寻找答案的方向。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "suspense",
+        "discovery"
+      ],
+      "keywords": [
+        "钩子",
+        "疑问",
+        "开场",
+        "信息差"
+      ],
+      "whenToUse": "开场需要观众带着一个明确问题继续观看。",
+      "steps": [
+        "展示一个有待解释的具体动作或状态。",
+        "提供至少一项真实线索，使问题能够被理解。",
+        "以角色开始求证或意外结果承接，而非立即堆入新问题。"
+      ],
+      "watchFor": [
+        "疑问不能依靠藏起观众必须先知道的基础信息。",
+        "本卡不承诺留存率，也不替代剧本钩子来源。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "medium",
+          "insert"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  },
+  {
+    "id": "aftermath-absence",
+    "title": "用缺席交代事件余波",
+    "text": "让曾经存在的关系或物件位置在事件后成为可读的缺口。",
+    "shot": {
+      "family": "recipe",
+      "intents": [
+        "aftermath",
+        "emotion"
+      ],
+      "keywords": [
+        "余波",
+        "缺席",
+        "遗留",
+        "空景"
+      ],
+      "whenToUse": "事件已经结束，重点是留下什么变化。",
+      "steps": [
+        "先确保观众有足够依据记得原来的状态。",
+        "展示同一空间中实际发生的缺失或改变。",
+        "让一个保留动作或新的声音确认生活如何继续。"
+      ],
+      "watchFor": [
+        "缺失必须在剧本与道具状态中有来源。",
+        "不要把无法辨认的空画面当作自动成立的情感。"
+      ],
+      "cameraHints": {
+        "shotSizes": [
+          "wide",
+          "insert"
+        ],
+        "angles": [
+          "eye_level"
+        ],
+        "movements": [
+          "static"
+        ]
+      }
+    }
+  }
+]

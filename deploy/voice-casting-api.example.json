@@ -1,0 +1,6 @@
+{
+  "schema": "camery.voice-casting-deployment/v1",
+  "tenantId": "replace-with-project-tenant",
+  "modes": [],
+  "profiles": []
+}

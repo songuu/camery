@@ -1,0 +1,16 @@
+{
+  "id": "shot-cards",
+  "version": "1.0.0",
+  "stage": "storyboard",
+  "inputKinds": ["shot-intent"],
+  "languages": ["zh"],
+  "modelTier": "deterministic",
+  "tool": "shot-cards.search",
+  "outputSchema": {
+    "type": "object", "additionalProperties": false,
+    "required": ["cardIds"],
+    "properties": {"cardIds": {"type": "array", "maxItems": 20, "items": {"type": "string", "minLength": 1, "maxLength": 80}}}
+  },
+  "provenance": {"kind": "original", "sources": []},
+  "files": {"instructions": "instructions.md", "rules": [], "examples": [], "cards": ["cards/recipes.json", "cards/techniques.json"], "evals": []}
+}

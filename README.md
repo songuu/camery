@@ -1,6 +1,6 @@
 # Camery
 
-以分镜为核心的 AI 内容创作系统。当前按 [实施计划 v2.1](docs/plan/implementation_plan_v2.md) 推进阶段 1，产品方案见 [solution_v2.md](docs/product/solution_v2.md)。
+以分镜为核心的 AI 内容创作系统。当前按 [实施计划 v2.1](docs/plan/implementation_plan_v2.md) 推进阶段 2，已进入[锚点与试镜准备源码开发](docs/plan/phase2-progress.md)；阶段 1 未验收事项继续保留。产品方案见 [solution_v2.md](docs/product/solution_v2.md)。
 
 ## 本地开发
 

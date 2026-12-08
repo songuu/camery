@@ -1,0 +1,7 @@
+{
+  "schema": "camery.appearance-recognition-worker/v1",
+  "tenantId": "your-business-tenant",
+  "workerId": "appearance-recognition-worker",
+  "originals": [],
+  "textModels": []
+}
