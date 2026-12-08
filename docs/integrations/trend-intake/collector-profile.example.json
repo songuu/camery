@@ -1,0 +1,4 @@
+{
+  "collectorId": "replace-collector",
+  "allowedPlatforms": ["replace-authorized-platform"]
+}

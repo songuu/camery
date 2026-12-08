@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "camery-trends-local": {
+      "command": "node",
+      "args": ["E:/replace-workspace/camery/packages/server/dist/trend-intake-mcp.mjs"],
+      "env": {
+        "CAMERY_INTAKE_MCP_ENABLED": "1",
+        "CAMERY_TENANT_ID": "replace-tenant",
+        "CAMERY_INTAKE_MCP_COLLECTOR_FILE": "E:/replace-deployment/collector.json",
+        "CAMERY_INTAKE_MCP_DATABASE_URL_FILE": "E:/replace-secrets/intake-database-url"
+      }
+    }
+  }
+}

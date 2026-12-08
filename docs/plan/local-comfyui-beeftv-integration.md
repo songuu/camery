@@ -2,6 +2,8 @@
 
 日期：2026-11-11。版本：1.1。状态：**实施规格已整理，等待所需前置能力完成后分批纳入执行；尚未实现或完成真实生成验收**。
 
+2026-11-16 补充：上句为完整接入闭环的历史状态；现有连接器已完成[单模式真实出图与回放](../validation/comfy-zimage-live-2026-11-16.md)，完整归档/采用/BeefTV 回流仍待对应 LIN 验收。[VCA 工作台能力计划](video-canvas-adoption-plan.md)已纳入 UI/共享应用服务的交付归属，详见[更新后的前置表](local-integration-backlog.md#2-前置能力检查表)。本地执行与外部工作区角色不因吸收 video-canvas 设计而改变。
+
 依据：[当前实施计划](implementation_plan_v2.md)、[产品方案](../product/solution_v2.md)、仓库代码，以及本次只读发现的 BeefTV 工具契约与 ComfyUI 官方协议。本文将用户所说的 Comfy 理解为 ComfyUI；“本地”同时覆盖应用服务器所在内网与创作者自己的电脑。
 
 ## 0. 实施入口与文档职责

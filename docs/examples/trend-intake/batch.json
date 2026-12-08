@@ -1,0 +1,21 @@
+{
+  "schema": "camery.trend-signal/v1",
+  "collectorId": "example-collector",
+  "idempotencyKey": "example-20261122-001",
+  "dryRun": true,
+  "items": [
+    {
+      "platform": "example",
+      "externalId": "story-001",
+      "url": "https://example.invalid/stories/story-001",
+      "collectedAt": "2026-11-22T12:00:00+08:00",
+      "title": "虚构趋势条目",
+      "summary": "用于说明协议的虚构观测，不是真实市场数据。",
+      "quote": "",
+      "rank": {"position": 3, "list": "示例榜单", "period": "2026-11-22", "scope": "示例平台全站"},
+      "metrics": [{"name": "阅读量", "value": "12500", "unit": "次", "window": "截至采集时的累计量", "kind": "reported"}],
+      "tags": ["示例"],
+      "screenshots": []
+    }
+  ]
+}

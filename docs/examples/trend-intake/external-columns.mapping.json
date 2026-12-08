@@ -1,0 +1,8 @@
+{
+  "platform": "来源平台",
+  "url": "来源链接",
+  "collected_at": "实际采集时间",
+  "title": "条目标题",
+  "summary": "自写概要",
+  "metrics": "指标JSON"
+}

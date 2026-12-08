@@ -1,0 +1,5 @@
+{
+  "collectorId": "example-collector",
+  "idempotencyKey": "example-20261122-csv-001",
+  "dryRun": true
+}

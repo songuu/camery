@@ -1,0 +1,14 @@
+{
+  "schema": "camery.project-initialization-plan/v1",
+  "scope": {
+    "tenantId": "example-tenant",
+    "projectKey": "example-project",
+    "subjectId": "example-editor"
+  },
+  "project": {
+    "initializationId": "example-project-initialization-1",
+    "title": "示例短剧",
+    "scopeLabel": "阶段一剧本开发",
+    "episodeCount": 10
+  }
+}

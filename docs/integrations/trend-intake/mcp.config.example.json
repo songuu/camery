@@ -1,0 +1,33 @@
+{
+  "mcpServers": {
+    "camery-trends": {
+      "url": "https://example.invalid/replace-with-host-deployed-mcp-endpoint"
+    }
+  },
+  "x-camery-template-notice": "HTTP endpoint placeholder only; an HTTP MCP transport is not implemented. For the separately implemented, default-off local stdio entry, see mcp.stdio.config.example.json and the deployment documentation. Neither template proves a running service or client connection. Replace all paths and deployment context explicitly; no token is issued by these templates.",
+  "x-example-tool-call": {
+    "name": "camery.submit_trend_signals",
+    "arguments": {
+      "schema": "camery.trend-signal/v1",
+      "collectorId": "replace-collector",
+      "idempotencyKey": "replace-stable-batch-key",
+      "dryRun": true,
+      "items": [
+        {
+          "platform": "replace-authorized-platform",
+          "externalId": "replace-platform-item-id",
+          "url": "https://example.invalid/evidence/replace-item",
+          "collectedAt": "2026-11-22T00:00:00Z",
+          "publishedAt": null,
+          "title": "Replace with an observed title",
+          "summary": "Replace with a concise evidence-backed summary, at most 500 Unicode code points.",
+          "quote": "",
+          "rank": null,
+          "metrics": [],
+          "tags": [],
+          "screenshots": []
+        }
+      ]
+    }
+  }
+}

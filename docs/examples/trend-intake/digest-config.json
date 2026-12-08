@@ -1,0 +1,17 @@
+{
+  "version": "daily-v1",
+  "timeZone": "Asia/Shanghai",
+  "hour": 8,
+  "minute": 0,
+  "maxPerGroup": 20,
+  "staleAfterDays": 30,
+  "inactiveAfterDays": 2,
+  "collectors": [
+    {
+      "collectorId": "example-collector",
+      "label": "示例采集器",
+      "enabledAt": "2026-11-22T00:00:00+08:00",
+      "platforms": ["example"]
+    }
+  ]
+}

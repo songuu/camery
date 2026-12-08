@@ -1,0 +1,13 @@
+{
+  "schema": "camery.trend-csv-mapping/local-v1",
+  "sourceHeaders": ["来源平台", "来源链接", "实际采集时间", "条目标题", "自写概要", "指标JSON", "工具备注"],
+  "mapping": {
+    "platform": "来源平台",
+    "url": "来源链接",
+    "collected_at": "实际采集时间",
+    "title": "条目标题",
+    "summary": "自写概要",
+    "metrics": "指标JSON"
+  },
+  "ignoredSourceHeaders": ["工具备注"]
+}

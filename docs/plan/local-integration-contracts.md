@@ -4,6 +4,8 @@
 
 本文件细化[架构方案](local-comfyui-beeftv-integration.md)，供[执行任务清单](local-integration-backlog.md)引用。现有实现与本文冲突时先以代码事实确认差距，不能把本规格反写成既有能力。任务启动条件采用 `P-CORE / P-ASSET / P-APP / P-UI / P-APPROVAL`；设备协议、操作账本和同步属于接入任务自身，不列成永远等待的前置。
 
+2026-11-16 消费者补充：[VCA 工作台能力计划](video-canvas-adoption-plan.md)定义来源预检、工作台投影/草稿、准备单 UI、候选审阅及保存恢复的契约；本文件仍唯一负责外部 operation、执行许可、传输与同步协议。VCA-002 与 LIN-006 共用受信项目映射和 CandidateApplication，VCA 的准备/提交/观察通过此处已有端口适配，不再定义一套外部操作账本或执行状态。工作台 AC 归 VCA，接入协议验收归 LIN。
+
 ## 1. 包边界与实现落点
 
 | 路径（拟新增） | 导出与职责 | 禁止依赖 |
@@ -34,6 +36,7 @@
 | `ArtifactStore` | begin、写分片、verify、publish、read、abortTemporary | 授权对象句柄及不可变内容身份；不接任意本机路径 |
 | `MediaInspector` | 已校验临时对象、预期类型/上限 | 实际参数与格式验证结果；不决定内容质量或正式采用 |
 | `CandidateApplication` | 可信身份、固定候选 ID、base revisions、变更、来源证据 | 幂等提交候选；采用另用既有版本域授权入口 |
+| `lookupRequestReceipt`（LIN-010 内部只读端口） | 可信项目/主体作用域、固定 routeKind=generations.prepare或generations.submit、原幂等key与请求摘要 | 从现有request_receipts/preparations/generation_jobs恢复 confirmed 回执或 unresolved；同键异摘要拒绝；不提交/重试供应商，不把缺回执解释为未执行；仅供授权工作台关联恢复 |
 | `ApprovalAuthority` | 用户身份、参数/报价摘要、项目/范围/期限 | 签发、校验、绑定一次执行授权；`P-APPROVAL` 未通过时收费提交拒绝 |
 
 BeefTV 的 MCP/CLI/HTTP 选择、真实工具名映射和 upload body 由 L0 兼容性档案填入 adapter。此端口约定不替代供应商契约；无法取得完整外部契约时，对应 adapter capability 禁用，通用模块仍可用模拟器开发。

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/camery/schemas/trend-intake-receipt.v1.schema.json",
+  "title": "Camery trend intake receipt v1",
+  "description": "A complete ordered batch receipt, including rejected rows. Runtime cross-checks counts, index order and request binding in addition to this structural schema.",
+  "x-camery-cross-checks": [
+    "collectorId and idempotencyKey must equal the frozen request body values.",
+    "dryRun must equal the effective request dryRun; items length must equal the original request items length.",
+    "Every items[index].index must equal index with no gaps or duplicates.",
+    "counts.accepted/duplicate/rejected must equal the corresponding item status counts, and sum to items.length.",
+    "An item-level rejection is a final receipt, not a reason to retry the entire batch automatically."
+  ],
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "tenantId", "collectorId", "idempotencyKey", "requestHash", "receivedAt", "dryRun", "replayed", "counts", "items"],
+  "properties": {
+    "schema": {"const": "camery.trend-intake-receipt/v1"},
+    "tenantId": {"$ref": "#/$defs/id"},
+    "collectorId": {"$ref": "#/$defs/id"},
+    "idempotencyKey": {"$ref": "#/$defs/id"},
+    "requestHash": {"type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"},
+    "receivedAt": {"type": "string", "format": "date-time", "maxLength": 64, "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:\\d{2})$(?![\\s\\S])"},
+    "dryRun": {"type": "boolean"},
+    "replayed": {"type": "boolean"},
+    "counts": {"type": "object", "additionalProperties": false, "required": ["accepted", "duplicate", "rejected"], "properties": {"accepted": {"$ref": "#/$defs/count"}, "duplicate": {"$ref": "#/$defs/count"}, "rejected": {"$ref": "#/$defs/count"}}},
+    "items": {"type": "array", "minItems": 1, "maxItems": 500, "items": {"oneOf": [{"$ref": "#/$defs/accepted"}, {"$ref": "#/$defs/duplicate"}, {"$ref": "#/$defs/rejected"}]}}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$(?![\\s\\S])"},
+    "count": {"type": "integer", "minimum": 0, "maximum": 500},
+    "index": {"type": "integer", "minimum": 0, "maximum": 499},
+    "signalId": {"type": "string", "pattern": "^signal_[a-f0-9]{64}$(?![\\s\\S])"},
+    "itemId": {"type": "string", "pattern": "^item_[a-f0-9]{64}$(?![\\s\\S])"},
+    "reason": {
+      "type": "object", "additionalProperties": false, "required": ["path", "code", "message"],
+      "properties": {
+        "path": {"type": "string", "maxLength": 1000, "x-camery-max-utf16-code-units": 1000},
+        "code": {"enum": ["INVALID_FIELD", "PLATFORM_NOT_ALLOWED", "IDENTITY_CONFLICT"]},
+        "message": {"type": "string", "minLength": 1, "maxLength": 300, "x-camery-max-utf16-code-units": 300}
+      }
+    },
+    "accepted": {
+      "type": "object", "additionalProperties": false, "required": ["index", "status", "signalId", "itemId", "reasons"],
+      "properties": {"index": {"$ref": "#/$defs/index"}, "status": {"const": "accepted"}, "signalId": {"$ref": "#/$defs/signalId"}, "itemId": {"$ref": "#/$defs/itemId"}, "reasons": {"type": "array", "maxItems": 0}}
+    },
+    "duplicate": {
+      "type": "object", "additionalProperties": false, "required": ["index", "status", "signalId", "itemId", "reasons"],
+      "properties": {"index": {"$ref": "#/$defs/index"}, "status": {"const": "duplicate"}, "signalId": {"$ref": "#/$defs/signalId"}, "itemId": {"$ref": "#/$defs/itemId"}, "reasons": {"type": "array", "maxItems": 0}}
+    },
+    "rejected": {
+      "type": "object", "additionalProperties": false, "required": ["index", "status", "signalId", "itemId", "reasons"],
+      "properties": {"index": {"$ref": "#/$defs/index"}, "status": {"const": "rejected"}, "signalId": {"type": "null"}, "itemId": {"type": "null"}, "reasons": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/$defs/reason"}}}
+    }
+  }
+}
