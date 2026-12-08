@@ -101,6 +101,32 @@ describe('shootability analysis',()=>{
     expect(noLocReport.inventory.scenesWithoutLocation).toBeGreaterThan(0);
     expect(noLocReport.budget.lines.find(l=>l.kind==='location')?.quantity).toBeNull();
     expect(noLocReport.limitations.some(t=>t.includes('未关联场地'))).toBe(true);
+
+    // Episode-scoped inventory with appearances via scene_ids, outline_only episode, and omitted rates in assumptions
+    const epHead=makeContinuityPackage();
+    const ep1=epHead.episodes[0]!.id;
+    epHead.appearances[0]!.scene_ids=[epHead.scenes[0]!.id];
+    epHead.scenes[0]!.title='夜景';
+    const epScene2=structuredClone(epHead.scenes[0]!);
+    epScene2.id=fixtureId('ep-scene-dup');
+    epScene2.title='夜景';
+    epHead.scenes.push(epScene2);
+    const epRep=analyzeShootability(epHead,{kind:'episode',episodeId:ep1},{
+      currency:'CNY',note:'',plannedSceneCount:null,plannedRiskSceneCount:null,
+      rates:[{kind:'scene',included:true,lowMinor:10,highMinor:20}],
+    });
+    expect(epRep.inventory.appearances).toBeGreaterThanOrEqual(1);
+    expect(epRep.budget.status).toBe('incomplete');
+
+    // Episode-scoped outline_only with zero characters/locations/appearances
+    const epOutlineOnly=makeContinuityPackage();
+    epOutlineOnly.scenes=[];
+    epOutlineOnly.characters=[];
+    epOutlineOnly.locations=[];
+    epOutlineOnly.appearances=[];
+    const epOutRep=analyzeShootability(epOutlineOnly,{kind:'episode',episodeId:epOutlineOnly.episodes[0]!.id});
+    expect(epOutRep.coverage).toBe('outline_only');
+    expect(epOutRep.budget.lines.find(l=>l.kind==='character')?.quantity).toBeNull();
   });
 
   it('rejects invalid input and numeric overflow with ShootabilityError',()=>{

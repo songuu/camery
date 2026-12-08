@@ -133,3 +133,22 @@ it('checks UTF8 bytes before structure at each operation limit and never exposes
     if(!rejected.success){expect(rejected.error.issues[0]?.message).toBe('Outline transport data limit');expect(JSON.stringify(rejected.error)).not.toContain('xxx');}
   }
 });
+it('matches bible and development source selections against exact locate hints',()=>{
+  const h2='b'.repeat(64);
+  const bible:http.OutlineSourceSelection={kind:'bible',runId:'b-1',runDigest:h,documentId:'doc-1',revision:2,sourceDigest:h,reviewDigest:h};
+  const bibleHint:http.OutlineSourceLocateQuery={kind:'bible',runId:'b-1',documentId:'doc-1',revision:2,sourceDigest:h,reviewDigest:h};
+  const dev:http.OutlineSourceSelection={kind:'development',runId:'d-1',runDigest:h,briefDigest:h,foundationReviewDigest:h,episodesReviewDigest:h};
+  expect(http.outlineSourceMatchesHint(bible,bibleHint)).toBe(true);
+  expect(http.outlineSourceMatchesHint(dev,dev)).toBe(true);
+  expect(http.outlineSourceMatchesHint(bible,dev)).toBe(false);
+  expect(http.outlineSourceMatchesHint(dev,bibleHint)).toBe(false);
+  expect(http.outlineSourceMatchesHint(bible,{...bibleHint,runId:'b-2'})).toBe(false);
+  expect(http.outlineSourceMatchesHint(bible,{...bibleHint,documentId:'doc-2'})).toBe(false);
+  expect(http.outlineSourceMatchesHint(bible,{...bibleHint,revision:3})).toBe(false);
+  expect(http.outlineSourceMatchesHint(bible,{...bibleHint,sourceDigest:h2})).toBe(false);
+  expect(http.outlineSourceMatchesHint(bible,{...bibleHint,reviewDigest:h2})).toBe(false);
+  expect(http.outlineSourceMatchesHint(dev,{...dev,runDigest:h2})).toBe(false);
+  expect(http.outlineSourceMatchesHint(dev,{...dev,briefDigest:h2})).toBe(false);
+  expect(http.outlineSourceMatchesHint(dev,{...dev,foundationReviewDigest:h2})).toBe(false);
+  expect(http.outlineSourceMatchesHint(dev,{...dev,episodesReviewDigest:h2})).toBe(false);
+});

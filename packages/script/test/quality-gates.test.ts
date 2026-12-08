@@ -3,7 +3,10 @@ import {checkQualityGates} from '../src/quality/gates.js';
 import {qualityGateFixture,qualityScreenplayFixture} from './quality-gates-support.js';
 import * as outlineChecks from '../src/outline/outline.js';
 import * as screenplayChecks from '../src/screenplay/validate.js';
+import * as screenplayContext from '../src/screenplay/context.js';
 import * as timingChecks from '../src/screenplay/timing.js';
+import {OutlineError} from '../src/outline/contracts.js';
+import {ScreenplayError} from '../src/screenplay/contracts.js';
 
 it('reuses configured outline rotation and emotion checks with complete text-only Issues',()=>{
   const f=qualityGateFixture();for(const episode of f.subject.output.episodes){episode.cliffhanger.type='choice';episode.emotionIntensity=2;}const before=structuredClone(f),report=checkQualityGates(f.scope,f.subject,f.policy);
@@ -36,3 +39,51 @@ it('enforces the complete quality report quota even if a future checker can emit
 it.each(['missing-outline-episode','draft-id','native-number'] as const)('rejects %s source binding mismatches',mode=>{const f=qualityScreenplayFixture(2,1);if(mode==='draft-id'){f.subject=qualityScreenplayFixture().subject;f.subject.draft.episodeId=f.id('another');}else if(mode==='native-number'){f.subject=qualityScreenplayFixture().subject;f.subject.context.episode.number=2;}expect(()=>checkQualityGates(f.scope,f.subject,f.policy)).toThrow();});
 it.each(['antipattern','cliche','naming'] as const)('refuses duplicate %s configuration in the standalone gate API',mode=>{const f=qualityGateFixture();if(mode==='antipattern')f.policy.antipatterns[1]=structuredClone(f.policy.antipatterns[0]!);else if(mode==='cliche'){const rule={id:'rule',tier:1 as const,label:'仅测试',literal:'文字',mode:'exact' as const,recognition:'合成规则',remedy:'人工处理'};f.policy.cliches=[rule,structuredClone(rule)];}else f.policy.naming.surnamePrefixes=['林','林'];expect(()=>checkQualityGates(f.scope,f.subject,f.policy)).toThrow(expect.objectContaining({code:'INVALID_REFERENCE'}));});
 it.each(['scope','subject','policy'] as const)('refuses %s accessors and opaque prototypes before domain traversal',where=>{const f=qualityGateFixture(),getter=vi.fn(()=>{throw new Error('secret://data');}),value=Object.defineProperty({},'version',{enumerable:true,get:getter});const call=(input:unknown)=>checkQualityGates(where==='scope'?input:f.scope,where==='subject'?input:f.subject,where==='policy'?input:f.policy);for(const invalid of [value,new Proxy({},{getPrototypeOf(){throw new Error('secret://prototype');}})])expect(()=>call(invalid)).toThrow(expect.objectContaining({code:'INVALID_INPUT',message:expect.not.stringContaining('secret')}));expect(getter).not.toHaveBeenCalled();});
+
+it('covers fallback continuity paths, missing thread origins, non-matching timing errors, duplicate findings, and foreign error codes',()=>{
+  // 1. /continuity fallback path & duplicate finding dedup
+  const f1=qualityScreenplayFixture();
+  const base=screenplayChecks.checkScreenplay(f1.subject.context,f1.subject.draft);
+  const sample=base.issues[0]??{id:'i-1',code:'CONTINUITY_REVIEW' as const,severity:'warning' as const,path:'/continuity',detail:'continuity review',audienceImpact:'impact',remedy:'remedy',collateralImpact:[]};
+  const dup={...sample,path:'/continuity/derived/item'};
+  const spy1=vi.spyOn(screenplayChecks,'checkScreenplay').mockReturnValueOnce({...base,issues:[dup,dup]});
+  try{
+    const report=checkQualityGates(f1.scope,f1.subject,f1.policy);
+    expect(report.findings.filter(r=>r.issue.path==='/draft/continuity')).toHaveLength(1);
+  }finally{spy1.mockRestore();}
+
+  // 2. Non-existent screenplay path throws INVALID_REFERENCE
+  const f2=qualityScreenplayFixture();
+  const spy2=vi.spyOn(screenplayChecks,'checkScreenplay').mockReturnValueOnce({...base,issues:[{...sample,path:'/nonexistent/field'}]});
+  try{
+    expect(()=>checkQualityGates(f2.scope,f2.subject,f2.policy)).toThrow(expect.objectContaining({code:'INVALID_REFERENCE',path:'/nonexistent/field'}));
+  }finally{spy2.mockRestore();}
+
+  // 3. threadPath when thread does not exist in draft or previous -> INVALID_REFERENCE
+  const f3=qualityScreenplayFixture(1,1);
+  const proj=screenplayContext.projectScreenplayContinuity(f3.subject.context,f3.subject.draft);
+  const spy3=vi.spyOn(screenplayContext,'projectScreenplayContinuity').mockReturnValue({
+    ...proj,
+    ledger:{
+      ...proj.ledger!,
+      threads:[{id:'ghost-thread',summary:'missing',planted:{episodeId:'other-ep',eventId:'e0',order:0,evidence:{event:{kind:'beat',id:'action-0',version:1},quote:'q'}},payoffEpisodeId:null,paidOff:null}],
+    },
+  });
+  try{
+    expect(()=>checkQualityGates(f3.scope,f3.subject,f3.policy)).toThrow(expect.objectContaining({code:'INVALID_REFERENCE',path:'continuity'}));
+  }finally{spy3.mockRestore();}
+
+  // 4. timingFor rethrows ScreenplayError when no matching hard error exists
+  const f4=qualityScreenplayFixture();
+  const spy4=vi.spyOn(timingChecks,'screenplayTimingIssues').mockImplementationOnce(()=>{throw new ScreenplayError('INVALID_REFERENCE','timing','/unmatched');});
+  try{
+    expect(()=>checkQualityGates(f4.scope,f4.subject,f4.policy)).toThrow(expect.objectContaining({code:'INVALID_REFERENCE',path:'/unmatched'}));
+  }finally{spy4.mockRestore();}
+
+  // 5. OutlineError with non-standard code maps to INVALID_REFERENCE
+  const f5=qualityGateFixture();
+  const spy5=vi.spyOn(outlineChecks,'reviewOutlineCraft').mockImplementationOnce(()=>{throw new OutlineError('INVALID_EVIDENCE','craft','/x');});
+  try{
+    expect(()=>checkQualityGates(f5.scope,f5.subject,f5.policy)).toThrow(expect.objectContaining({code:'INVALID_REFERENCE',path:'/x'}));
+  }finally{spy5.mockRestore();}
+});

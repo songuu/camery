@@ -3,9 +3,11 @@ import type {PoolClient} from 'pg';
 import {adoptChangeSet,createVersionState,submitChangeSet} from '@camery/versioning';
 import {captureContinuityContext} from '../src/continuity/context.js';
 import {continuityDigest} from '../src/continuity/node/digest.js';
+import {ContinuityError} from '../src/continuity/contracts.js';
 import {SCREENPLAY_CONTEXT_BYTES} from '../src/screenplay/contracts.js';
 import {readScreenplaySource,readStoredScreenplaySource,projectScreenplayReferences} from '../src/screenplay/node/source.js';
 import {outlineFormalMappingFixture,outlineMappingInput} from './outline-formal-mapping-support.js';
+import {outlineModelFixture} from './outline-model-support.js';
 import {prepareOutlineMappingDraft,finalizeOutlineChangeSet} from '../src/outline/node/formal-mapping.js';
 import {screenplayFixture} from './screenplay-support.js';
 const mocks=vi.hoisted(()=>({read:vi.fn(),history:vi.fn()}));
@@ -65,4 +67,23 @@ it.each(['valid','context','digest','scope','opaque'] as const)('replays histori
   const reads=mocks.read.mock.calls.length,result=readStoredScreenplaySource(f.client,stored,{readHistoricalForAdoption});
   if(mode==='valid'){expect((await result).context).toEqual(current.context);expect(readHistoricalForAdoption).toHaveBeenCalledWith(f.client,f.f.source);}else await expect(result).rejects.toThrow();
   expect(mocks.read).toHaveBeenCalledTimes(reads);
+});
+
+it('maps UNADOPTED_SNAPSHOT to INCOMPLETE, rejects mismatched original material digest, and projects non-bible development references',async()=>{
+  const f=await fixture();
+  mocks.read.mockRejectedValueOnce(new ContinuityError('UNADOPTED_SNAPSHOT','source','snapshot'));
+  await expect(readScreenplaySource(f.client,f.selection,f.outline)).rejects.toMatchObject({code:'INCOMPLETE'});
+
+  // Mismatched original source digest
+  const f2=await fixture();
+  if(f2.head.schema_version!=='0.7.0-draft')throw new Error('fixture version');
+  f2.head.adaptation_plans[0]!.source.source_digest='c'.repeat(64);
+  f2.refresh();
+  await expect(readScreenplaySource(f2.client,f2.selection,f2.outline)).rejects.toMatchObject({code:'CONFLICT'});
+
+  // projectScreenplayReferences on development snapshot (non-bible)
+  const dev=await outlineModelFixture();
+  const refs=projectScreenplayReferences(dev.source);
+  expect(refs.length).toBeGreaterThan(0);
+  expect(refs.every(r=>r.kind==='original_development')).toBe(true);
 });

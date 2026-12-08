@@ -94,11 +94,27 @@ describe('screenplay readable exports (line-book order/text/csv & script text)',
     const missingLineTiming=structuredClone(timing);missingLineTiming.scenes[0]!.beats.forEach(b=>{b.lines=[];});
     expect(()=>renderScreenplayLineBookCsv({lineBook:book,timing:missingLineTiming,source:src})).toThrowError(ScreenplayError);
 
-    // Script text errors: mismatched episode, bad hook, bad module, bad line order
+    // Script text errors: mismatched episode, bad hook, bad module, bad line order, duplicate speaker/scene/beat, bad timing range/pause, bad lineCount/lipSync
     expect(()=>renderScreenplayScriptText({draft:{...f.draft,episodeId:'other-ep'},timing,lineBook:book})).toThrowError(ScreenplayError);
     expect(()=>renderScreenplayScriptText({draft:{...f.draft,openingHook:{beatId:'missing-beat',type:'mystery',reason:'r'}},timing,lineBook:book})).toThrowError(ScreenplayError);
     expect(()=>renderScreenplayScriptText({draft:{...f.draft,modules:[{moduleId:'m',beatIds:['missing-beat']}]},timing,lineBook:book})).toThrowError(ScreenplayError);
     const badTextLine=structuredClone(book);badTextLine.speakers[0]!.lines[0]!.text='tampered';
     expect(()=>renderScreenplayScriptText({draft:f.draft,timing,lineBook:badTextLine})).toThrowError(ScreenplayError);
+    const dupSpeaker=structuredClone(book);dupSpeaker.speakers.push(structuredClone(dupSpeaker.speakers[0]!));
+    expect(()=>renderScreenplayScriptText({draft:f.draft,timing,lineBook:dupSpeaker})).toThrowError(ScreenplayError);
+    const badLipText=structuredClone(book);badLipText.speakers[0]!.lines[0]!.lipSync='never';
+    expect(()=>renderScreenplayScriptText({draft:f.draft,timing,lineBook:badLipText})).toThrowError(ScreenplayError);
+    const badBookCount=structuredClone(book);badBookCount.speakers=[];
+    expect(()=>renderScreenplayScriptText({draft:f.draft,timing,lineBook:badBookCount})).toThrowError(ScreenplayError);
+    const badTimingRange=structuredClone(timing);badTimingRange.total={minMs:999,maxMs:1};
+    expect(()=>renderScreenplayScriptText({draft:f.draft,timing:badTimingRange,lineBook:book})).toThrowError(ScreenplayError);
+    const dupDraftScene=structuredClone(f.draft);dupDraftScene.scenes.push(structuredClone(dupDraftScene.scenes[0]!));
+    const dupTimingScene=structuredClone(timing);dupTimingScene.scenes.push(structuredClone(dupTimingScene.scenes[0]!));
+    expect(()=>renderScreenplayScriptText({draft:dupDraftScene,timing:dupTimingScene,lineBook:book})).toThrowError(ScreenplayError);
+    const badPauseTiming=structuredClone(timing);badPauseTiming.scenes[0]!.beats[0]!.plannedPause={minMs:999,maxMs:1000};
+    expect(()=>renderScreenplayScriptText({draft:f.draft,timing:badPauseTiming,lineBook:book})).toThrowError(ScreenplayError);
+    // Non-null locationId happy path
+    const locDraft=structuredClone(f.draft);locDraft.scenes[0]!.locationId=f.context.locations[0]?.id??'loc-1';
+    expect(renderScreenplayScriptText({draft:locDraft,timing,lineBook:book})).toContain(locDraft.scenes[0]!.locationId!);
   });
 });
