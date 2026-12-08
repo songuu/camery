@@ -102,6 +102,9 @@ export async function buildServer(outputDirectory = path.join(packageRoot, 'dist
   const workbenchMigrationDirectory=path.join(outputDirectory,'migrations');
   await mkdir(workbenchMigrationDirectory,{recursive:true});
   for(const name of workbenchMigrationFiles)await copyFile(path.join(packageRoot,'src/workbench/migrations',name),path.join(workbenchMigrationDirectory,name));
+  const episodeHandoffMigration=path.join(outputDirectory,'episode-handoff-migrations','0001-episode-handoff.sql');
+  await mkdir(path.dirname(episodeHandoffMigration),{recursive:true});
+  await copyFile(path.join(packageRoot,'src/episode-handoff-migrations/0001-episode-handoff.sql'),episodeHandoffMigration);
   await localDependencyLinks(outputDirectory, result.metafile);
   return result;
 }
