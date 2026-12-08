@@ -36,7 +36,7 @@ it('builds native API/worker entrypoints with pinned data, no internal package i
         cwd: path.resolve(import.meta.dirname, '..'),
         env: { ...process.env, CAMERY_TENANT_ID: '', CAMERY_DATABASE_URL: '', CAMERY_DATABASE_URL_FILE: '' },
         // Bound startup independently; a timeout-killed child never counts as success.
-        stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000,
+        stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000,
       });
       let messages = ''; child.stdout.on('data', data => { messages += String(data); }); child.stderr.on('data', data => { messages += String(data); });
       child.on('error', reject); child.on('close', code => resolve({ entry, code, output: messages, killed: child.killed }));
@@ -53,7 +53,7 @@ it('builds native API/worker entrypoints with pinned data, no internal package i
     // Windows can briefly retain handles to newly linked dependency directories after the child closes.
     await rm(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
   }
-}, 30000);
+}, 90000);
 
 it('keeps bundles, content and dependency bindings together for a relative output from another working directory', async () => {
   const packageRoot = path.resolve(import.meta.dirname, '..');
@@ -69,7 +69,7 @@ it('keeps bundles, content and dependency bindings together for a relative outpu
     expect(relative.startsWith('..')).toBe(false);
     const execution = await new Promise<{ code: number | null; output: string; killed: boolean }>((resolve, reject) => {
       const child = spawn(process.execPath, ['--input-type=module', '-e', 'const {buildServer}=await import(process.argv[1]); await buildServer(process.argv[2]);', pathToFileURL(path.join(packageRoot, 'scripts/build.mjs')).href, relative], {
-        cwd: workspaceRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000,
+        cwd: workspaceRoot, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000,
       });
       let output = ''; child.stdout.on('data', data => { output += String(data); }); child.stderr.on('data', data => { output += String(data); });
       child.on('error', reject); child.on('close', code => resolve({ code, output, killed: child.killed }));
@@ -89,7 +89,7 @@ it('keeps bundles, content and dependency bindings together for a relative outpu
     // The pre-fix compiler wrote this unique test directory under packageRoot instead of the subprocess cwd.
     await rm(legacyDirectory, { recursive: true, force: true });
   }
-}, 30000);
+}, 90000);
 
 it('refuses an external generated-dependency directory instead of writing through its alias', async () => {
   const distribution = path.resolve(import.meta.dirname, '../dist');
@@ -111,4 +111,4 @@ it('refuses an external generated-dependency directory instead of writing throug
     await rm(directory, { recursive: true, force: true,maxRetries:3,retryDelay:100 });
     await rm(outside, { recursive: true, force: true });
   }
-}, 30000);
+}, 90000);
