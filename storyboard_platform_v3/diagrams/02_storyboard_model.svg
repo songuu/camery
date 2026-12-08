@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" role="img" aria-labelledby="title desc"><title id="title">分镜的对象、关系与交付边界</title><desc id="desc">以关系表明确剧本场次与节拍、镜头、关键画格、生成段、声音Cue、资产引用、输入输出状态、修订与交付包的边界。镜头覆盖节拍，关键画格描述镜头时刻，一个生成段可含多个镜头，声音Cue可跨镜并独立用于音频。</desc><defs>
+<marker id="arrow-navy" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#17354C"/></marker>
+<marker id="arrow-teal" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087E82"/></marker>
+<marker id="arrow-amber" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#AB7226"/></marker>
+<marker id="arrow-muted" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#637782"/></marker>
+</defs>
+<rect width="2560" height="1440" fill="#F7F5F0"/>
+<text x="80" y="52" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="23" font-weight="700" fill="#087E82" text-anchor="start">STORYBOARD PLATFORM / 02</text>
+<text x="80" y="120" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="55" font-weight="700" fill="#17354C" text-anchor="start">分镜的对象、关系与交付边界</text>
+<text x="80" y="168" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="400" fill="#637782" text-anchor="start">场次组织叙事，镜头表达内容，生成段组织执行；声音分镜保留独立时间安排。</text>
+<rect x="2000" y="24" width="480" height="44" rx="22.0" fill="#EDF3F8" stroke="#EDF3F8" stroke-width="2"/>
+<text x="2240.0" y="54.4" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="24" font-weight="700" fill="#17354C" text-anchor="middle">建议架构；平台接入待实现</text>
+<rect x="80" y="220" width="2400" height="66" rx="12" fill="#17354C" stroke="#17354C" stroke-width="2"/>
+<text x="104" y="264" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF" text-anchor="start">核心对象</text>
+<text x="544" y="264" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF" text-anchor="start">保存的内容</text>
+<text x="1164" y="264" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF" text-anchor="start">关系与约束</text>
+<text x="2004" y="264" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF" text-anchor="start">示例 / 交付含义</text>
+<rect x="80" y="286" width="2400" height="144" rx="0" fill="#FFFFFF" stroke="#D9E2E5" stroke-width="2"/>
+<path d="M520 286 V430" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1140 286 V430" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1980 286 V430" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="339" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#17354C" text-anchor="start">ScriptScene / Beat</text>
+<text x="104" y="386" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">剧本场次 / 节拍</text>
+<text x="544" y="340" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">场次、动作、对白</text>
+<text x="544" y="384" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">与需要传达的信息变化</text>
+<text x="1164" y="340" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">镜头和声音方案均引用节拍；</text>
+<text x="1164" y="384" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">知识内容可追加主张与证据映射。</text>
+<text x="2004" y="340" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">SC01 包含 B01、B02</text>
+<text x="2004" y="384" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">覆盖关系可追溯</text>
+<rect x="80" y="430" width="2400" height="144" rx="0" fill="#E9F6F3" stroke="#D9E2E5" stroke-width="2"/>
+<path d="M520 430 V574" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1140 430 V574" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1980 430 V574" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="483" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#087E82" text-anchor="start">Shot</text>
+<text x="104" y="530" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">镜头</text>
+<text x="544" y="484" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">连续摄影视角中的画面、</text>
+<text x="544" y="528" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">运动、动作与声音安排</text>
+<text x="1164" y="484" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">一个镜头可覆盖多个节拍；</text>
+<text x="1164" y="528" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">镜头顺序与内容覆盖分别记录。</text>
+<text x="2004" y="484" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">S01 → B01、B02</text>
+<text x="2004" y="528" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">镜头时长独立规划</text>
+<rect x="80" y="574" width="2400" height="144" rx="0" fill="#FFFFFF" stroke="#D9E2E5" stroke-width="2"/>
+<path d="M520 574 V718" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1140 574 V718" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1980 574 V718" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="627" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#6B5A88" text-anchor="start">Panel</text>
+<text x="104" y="674" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">关键画格</text>
+<text x="544" y="628" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">镜头内某个关键时刻的图像</text>
+<text x="544" y="672" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">草图 / 首帧 / 中间态 / 末帧</text>
+<text x="1164" y="628" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">属于一个 Shot，每镜可有多张；</text>
+<text x="1164" y="672" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">是否必需由已选制作模式决定。</text>
+<text x="2004" y="628" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">P01 → S01 @ 0s</text>
+<text x="2004" y="672" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">画格本身不是动画</text>
+<rect x="80" y="718" width="2400" height="144" rx="0" fill="#EDF3F8" stroke="#D9E2E5" stroke-width="2"/>
+<path d="M520 718 V862" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1140 718 V862" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1980 718 V862" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="771" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#17354C" text-anchor="start">RenderSegment</text>
+<text x="104" y="818" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">生成段</text>
+<text x="544" y="772" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">计划交给生成器的片段、</text>
+<text x="544" y="816" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">目标参数与真实参考输入</text>
+<text x="1164" y="772" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">可包装一个或多个 Shot；</text>
+<text x="1164" y="816" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">镜头映射、顺序与拟用区间显式保存。</text>
+<text x="2004" y="772" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">R01 → S01 + S02</text>
+<text x="2004" y="816" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">实际生成尝试另存</text>
+<rect x="80" y="862" width="2400" height="144" rx="0" fill="#E9F6F3" stroke="#D9E2E5" stroke-width="2"/>
+<path d="M520 862 V1006" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1140 862 V1006" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1980 862 V1006" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="915" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#087E82" text-anchor="start">AudioCue</text>
+<text x="104" y="962" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">声音分镜单元</text>
+<text x="544" y="916" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">对白 / 旁白 / 音效 / 音乐</text>
+<text x="544" y="960" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">说话人、声场与时间安排</text>
+<text x="1164" y="916" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">可跨镜；纯音频项目可独立排布；</text>
+<text x="1164" y="960" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">不强制摄影机字段，与画面共享时间基准。</text>
+<text x="2004" y="916" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">A01：1–6s</text>
+<text x="2004" y="960" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">可跨 S01、S02</text>
+<rect x="80" y="1006" width="2400" height="144" rx="0" fill="#FFFFFF" stroke="#D9E2E5" stroke-width="2"/>
+<path d="M520 1006 V1150" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1140 1006 V1150" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1980 1006 V1150" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="1059" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#17354C" text-anchor="start">AssetRef / State</text>
+<text x="104" y="1106" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">资产引用 / 状态</text>
+<text x="544" y="1060" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">角色、场景、道具与声音版本</text>
+<text x="544" y="1104" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">镜头或片段的输入与输出状态</text>
+<text x="1164" y="1060" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">被 Shot、Cue 和生成段引用，支撑连续性；</text>
+<text x="1164" y="1104" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">计划状态与实际生成状态分别保存。</text>
+<text x="2004" y="1060" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">引用固定资产版本</text>
+<text x="2004" y="1104" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">同一角色保持同一身份</text>
+<rect x="80" y="1150" width="2400" height="144" rx="0" fill="#FCF1DE" stroke="#D9E2E5" stroke-width="2"/>
+<path d="M520 1150 V1294" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1140 1150 V1294" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1980 1150 V1294" fill="none" stroke="#D9E2E5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="1203" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#AB7226" text-anchor="start">Revision / Package</text>
+<text x="104" y="1250" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">修订 / 交付包</text>
+<text x="544" y="1204" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">采用的脚本与分镜版本</text>
+<text x="544" y="1248" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">平台交付清单、映射及回执</text>
+<text x="1164" y="1204" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">冻结源版本、素材引用与目标能力；</text>
+<text x="1164" y="1248" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">导入回读通过不等于已完成成片。</text>
+<text x="2004" y="1204" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">修订 R7 → 交付 P3</text>
+<text x="2004" y="1248" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">记录目标节点 / 任务 ID</text>
+<text x="80" y="1343" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="700" fill="#17354C" text-anchor="start">示例：两个镜头可合成一个生成段；一段对白可连续跨过两个镜头；每个交付包固定其采用版本。</text>
+<path d="M80 1371 H2480" fill="none" stroke="#D9E2E5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="80" y="1410" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="25" font-weight="400" fill="#637782" text-anchor="start">建议架构；平台接入待实现。字段属于本产品的中立模型，需经适配器转换，不能视为各平台原生字段。</text>
+</svg>

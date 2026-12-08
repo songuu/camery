@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" role="img" aria-labelledby="title desc"><title id="title">以分镜为核心，连接两条完整业务链</title><desc id="desc">个人从图书、笔记制作完整科普音频或短视频并授权分发；公司从原创或现成小说、笔记和图书制作剧本与分镜，再通过适配器交接到短剧或音频工作区。分镜工作台管理视觉镜头、声音提示、时序、连续性、素材与版本，采用任务适配的技能和专业方法。</desc><defs>
+<marker id="arrow-navy" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#17354C"/></marker>
+<marker id="arrow-teal" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#087E82"/></marker>
+<marker id="arrow-amber" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#AB7226"/></marker>
+<marker id="arrow-muted" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#637782"/></marker>
+</defs>
+<rect width="2560" height="1440" fill="#F7F5F0"/>
+<text x="80" y="52" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="23" font-weight="700" fill="#087E82" text-anchor="start">STORYBOARD PLATFORM / 01</text>
+<text x="80" y="120" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="55" font-weight="700" fill="#17354C" text-anchor="start">以分镜为核心，连接两条完整业务链</text>
+<text x="80" y="168" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="400" fill="#637782" text-anchor="start">个人交付完整科普作品并分发；公司交付可进入制作平台的剧本与分镜。</text>
+<rect x="2000" y="24" width="480" height="44" rx="22.0" fill="#EDF3F8" stroke="#EDF3F8" stroke-width="2"/>
+<text x="2240.0" y="54.4" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="24" font-weight="700" fill="#17354C" text-anchor="middle">建议架构；平台接入待实现</text>
+<path d="M1280 292 V312 H660 V342" fill="none" stroke="#17354C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-navy)"/>
+<path d="M1280 312 H1900 V342" fill="none" stroke="#17354C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-navy)"/>
+<path d="M660 482 V535" fill="none" stroke="#087E82" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-teal)"/>
+<path d="M1900 482 V510 H1540 V535" fill="none" stroke="#17354C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-navy)"/>
+<path d="M1860 716 H1800" fill="none" stroke="#AB7226" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-amber)" stroke-dasharray="8 7"/>
+<path d="M940 885 V919 H660 V952" fill="none" stroke="#087E82" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-teal)"/>
+<path d="M940 919 H1900 V952" fill="none" stroke="#17354C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-navy)"/>
+<rect x="80" y="208" width="2400" height="84" rx="20" fill="#FFFFFF" stroke="#D9E2E5" stroke-width="2"/>
+<text x="112" y="262" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="31" font-weight="700" fill="#17354C" text-anchor="start">统一输入</text>
+<text x="340" y="262" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="32" font-weight="700" fill="#17354C" text-anchor="start">图书 · 笔记 · 原创小说 · 现成小说</text>
+<text x="1320" y="262" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#637782" text-anchor="start">解析与章节索引 · 来源范围 · 版本与使用依据</text>
+<rect x="80" y="342" width="1160" height="140" rx="20" fill="#E9F6F3" stroke="#B5DCD6" stroke-width="2"/>
+<text x="112" y="391" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="35" font-weight="700" fill="#087E82" text-anchor="start">个人场景｜科普创作</text>
+<text x="112" y="436" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="400" fill="#253C4B" text-anchor="start">图书 / 笔记 → 主题、主张与证据 → 完整讲解脚本</text>
+<rect x="1320" y="342" width="1160" height="140" rx="20" fill="#EDF3F8" stroke="#CEDBE7" stroke-width="2"/>
+<text x="1352" y="391" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="35" font-weight="700" fill="#17354C" text-anchor="start">公司场景｜剧本创作与改编</text>
+<text x="1352" y="436" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="400" fill="#253C4B" text-anchor="start">小说 / 笔记 / 图书 → 原创开发或改编 → 完整分集剧本</text>
+<rect x="80" y="535" width="1720" height="350" rx="26" fill="#17354C" stroke="#17354C" stroke-width="2"/>
+<text x="120" y="600" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="49" font-weight="700" fill="#FFFFFF" text-anchor="start">分镜工作台</text>
+<text x="120" y="642" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="400" fill="#D1E3EA" text-anchor="start">以可编辑、可校验、可交接的分镜方案组织制作</text>
+<rect x="120" y="671" width="510" height="122" rx="16" fill="#25465D" stroke="#466679" stroke-width="2"/>
+<text x="142" y="712" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF" text-anchor="start">视觉分镜</text>
+<text x="142" y="748" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="24" font-weight="700" fill="#A9DDD7" text-anchor="start">Shot / Panel</text>
+<text x="142" y="779" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="25" font-weight="400" fill="#E2EAF0" text-anchor="start">镜头意图 · 画面 · 关键时刻</text>
+<rect x="670" y="671" width="510" height="122" rx="16" fill="#25465D" stroke="#466679" stroke-width="2"/>
+<text x="692" y="712" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF" text-anchor="start">声音分镜</text>
+<text x="692" y="748" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="24" font-weight="700" fill="#A9DDD7" text-anchor="start">AudioCue</text>
+<text x="692" y="779" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="25" font-weight="400" fill="#E2EAF0" text-anchor="start">对白 / 旁白 · 声场 · 音效</text>
+<rect x="1220" y="671" width="540" height="122" rx="16" fill="#25465D" stroke="#466679" stroke-width="2"/>
+<text x="1242" y="712" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF" text-anchor="start">时序与连续性</text>
+<text x="1242" y="748" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="24" font-weight="700" fill="#A9DDD7" text-anchor="start">Timeline / State</text>
+<text x="1242" y="779" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="25" font-weight="400" fill="#E2EAF0" text-anchor="start">覆盖节拍 · 输入/输出状态</text>
+<text x="120" y="848" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="400" fill="#FFFFFF" text-anchor="start">资产引用 · 风格与角色 · 局部修改 · 版本与采用 · 全剧覆盖</text>
+<rect x="1860" y="535" width="620" height="350" rx="20" fill="#FCF1DE" stroke="#E7CEA5" stroke-width="2"/>
+<text x="1892" y="583" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="26" font-weight="700" fill="#AB7226" text-anchor="start">方法层</text>
+<text x="1892" y="630" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="38" font-weight="700" fill="#17354C" text-anchor="start">Skill Router</text>
+<text x="1892" y="680" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#17354C" text-anchor="start">19 个已核查外部 Skill</text>
+<text x="1892" y="724" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#17354C" text-anchor="start">＋ Toonflow 专业参考</text>
+<text x="1892" y="778" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="26" font-weight="400" fill="#253C4B" text-anchor="start">按任务、媒介、风格与平台选用</text>
+<text x="1892" y="817" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="26" font-weight="400" fill="#253C4B" text-anchor="start">输入输出契约 · 版本 · 冲突检测</text>
+<text x="1892" y="856" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="25" font-weight="400" fill="#637782" text-anchor="start">方法按需组合；供应商规则隔离</text>
+<rect x="80" y="952" width="1160" height="374" rx="20" fill="#FFFFFF" stroke="#B5DCD6" stroke-width="2"/>
+<text x="112" y="1004" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="35" font-weight="700" fill="#087E82" text-anchor="start">个人交付｜完整成品与分发</text>
+<path d="M112 1045 H1208" fill="none" stroke="#D9E2E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M112 1131 H1208" fill="none" stroke="#D9E2E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M112 1217 H1208" fill="none" stroke="#D9E2E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="112" y="1083" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#087E82" text-anchor="start">01  制作与合成</text>
+<text x="440" y="1083" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">配音 · 图像/视频 · 字幕 · 混音</text>
+<text x="112" y="1169" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#087E82" text-anchor="start">02  完整成品</text>
+<text x="440" y="1169" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">音频节目 / 科普短视频 · 全程质检</text>
+<text x="112" y="1255" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#087E82" text-anchor="start">03  授权分发</text>
+<text x="440" y="1255" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">渠道 API / 分享交接 / RSS · 实际回执</text>
+<text x="440" y="1295" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="24" font-weight="400" fill="#637782" text-anchor="start">生成成功、上传成功与公开可见分别记录</text>
+<rect x="1320" y="952" width="1160" height="374" rx="20" fill="#FFFFFF" stroke="#CEDBE7" stroke-width="2"/>
+<text x="1352" y="1004" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="35" font-weight="700" fill="#17354C" text-anchor="start">公司交付｜平台导入与制作交接</text>
+<path d="M1352 1045 H2448" fill="none" stroke="#D9E2E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1352 1131 H2448" fill="none" stroke="#D9E2E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1352 1217 H2448" fill="none" stroke="#D9E2E5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1352" y="1083" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#17354C" text-anchor="start">01  编译交付包</text>
+<text x="1680" y="1083" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">剧本 · 分镜 · 素材 · 时序与引用映射</text>
+<text x="1352" y="1169" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#17354C" text-anchor="start">02  目标工作区</text>
+<text x="1680" y="1163" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">Toonflow MCP / 火宝 API</text>
+<text x="1680" y="1199" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">Reelbench 桥接 / 音频工作区</text>
+<text x="1352" y="1255" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="29" font-weight="700" fill="#17354C" text-anchor="start">03  导入与交接</text>
+<text x="1680" y="1255" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="27" font-weight="400" fill="#253C4B" text-anchor="start">回读核对 · ID 对账 · 制作状态回传</text>
+<text x="1680" y="1295" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="24" font-weight="400" fill="#637782" text-anchor="start">逐平台验证导入能力；导入成功不等于成片</text>
+<path d="M80 1360 H2480" fill="none" stroke="#D9E2E5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="80" y="1403" font-family="Noto Sans CJK SC, Noto Sans SC, sans-serif" font-size="26" font-weight="400" fill="#637782" text-anchor="start">建议架构；平台接入待实现。两条完整场景并列实现，分镜方案是共同的核心交付依据。</text>
+</svg>

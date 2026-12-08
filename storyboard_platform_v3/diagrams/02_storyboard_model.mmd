@@ -1,0 +1,25 @@
+flowchart TB
+    SC["ScriptScene：剧本场次"] --> BT["Beat：动作、对白与信息节拍"]
+    BT -->|"显式覆盖映射"| SH["Shot：视觉镜头"]
+    BT -->|"声音表达"| AU["AudioCue：对白、旁白、音效与音乐"]
+    SH -->|"一个镜头的关键时刻"| PA["Panel：草图、首帧、中间态或末帧"]
+    SH -->|"一段可含多镜；顺序与区间明确"| RS["RenderSegment：计划生成段"]
+    SH -. "共享时间基准；声音可跨镜" .-> AU
+    AR["AssetRef：固定资产版本引用"] -. "素材" .-> SH
+    AR -. "声音身份与素材" .-> AU
+    ST["State：计划与实际输入输出状态"] -. "连续性" .-> SH
+    SH --> RV["Revision：已采用脚本与分镜版本"]
+    AU --> RV
+    PA --> RV
+    RS --> RV
+    RV --> PK["Package：冻结版本、素材、时序与目标映射"]
+    PK --> ACK["目标工作区回读与制作交接"]
+    ACK --> NOTE["导入成功不等于成片；建议架构，平台接入待实现"]
+    classDef visual fill:#E9F6F3,color:#17354C,stroke:#B5DCD6;
+    classDef audio fill:#E9F6F3,color:#17354C,stroke:#B5DCD6;
+    classDef exec fill:#EDF3F8,color:#17354C,stroke:#CEDBE7;
+    classDef frozen fill:#FCF1DE,color:#17354C,stroke:#E7CEA5;
+    class SH,PA visual;
+    class AU audio;
+    class RS,ACK exec;
+    class RV,PK frozen;

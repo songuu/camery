@@ -1,0 +1,766 @@
+{
+  "catalog_version": "3.0",
+  "checked_on": "2026-11-09",
+  "timezone": "Asia/Shanghai",
+  "status": "research_catalog_only",
+  "scope": "19 actual external SKILL.md entrypoints; authored summaries, no third-party code copied into deliverable",
+  "count": 19,
+  "integration_status": "not_installed_not_executed_not_integrated",
+  "conflicts": [
+    {
+      "repo": "eternityspring/shuohao-skills",
+      "subject": "image_generation_claims",
+      "finding": "README says storyboard/art frames actually generated, but pinned SKILL.md explicitly assigns generation downstream; catalogue uses the narrower entrypoint contract."
+    },
+    {
+      "repo": "eternityspring/shuohao-skills",
+      "subject": "staging_handoff",
+      "finding": "novel-storyboard does not automatically ingest staging.json; a platform bridge is required."
+    },
+    {
+      "repo": "zenstory-ai/drama-skills",
+      "subject": "skill_count",
+      "finding": "Pinned current repository has 12 named entrypoints; some search index results still state 11."
+    }
+  ],
+  "skills": [
+    {
+      "name": "novel-outline",
+      "repo": "eternityspring/shuohao-skills",
+      "author": "eternityspring / 烁皓",
+      "pinned_commit": "5612d2a0bd5f19d978c3ee19d1e42840335e3b4b",
+      "path": "skills/novel-outline/SKILL.md",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-outline/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/eternityspring/shuohao-skills/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-outline/SKILL.md",
+      "license": "Apache-2.0",
+      "license_source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/LICENSE",
+      "role": "原著改编与分集大纲",
+      "input": [
+        "小说正文",
+        "目标集数、时长等改编参数"
+      ],
+      "output": [
+        "outline.json",
+        "改编说明、人物表、节拍/分集梗概、资产清单",
+        "Markdown/HTML评审报告"
+      ],
+      "reuse_strategy": "候选改编器；接入统一 Source→AdaptationPlan 对象，复用可机械检查的来源和结构规则。",
+      "limitations": [
+        "不写完整台词或分镜；输入目前偏小说。",
+        "爽点间隔、钩子等短剧规则需按项目配置，不能直接施加给科普。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "055e2fb2ad76462635cc82fe78a68ab65f613e68cd8b88a9570c9880ff522427",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "novel-characters",
+      "repo": "eternityspring/shuohao-skills",
+      "author": "eternityspring / 烁皓",
+      "pinned_commit": "5612d2a0bd5f19d978c3ee19d1e42840335e3b4b",
+      "path": "skills/novel-characters/SKILL.md",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-characters/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/eternityspring/shuohao-skills/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-characters/SKILL.md",
+      "license": "Apache-2.0",
+      "license_source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/LICENSE",
+      "role": "人物设定与声音方向",
+      "input": [
+        "小说或短故事",
+        "可选 outline.json"
+      ],
+      "output": [
+        "人物JSON、Markdown、HTML报告",
+        "形象提示词、音色提示词、设定图布局"
+      ],
+      "reuse_strategy": "转换到 Character/Appearance/VoiceProfile；将身份、造型与声音选择分开采用。",
+      "limitations": [
+        "本Skill说明明确不出图。",
+        "声音提示词不是已合成音频，也不是任何真实人物声音授权。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "cda2bc652a24548a68f4ae632f47380b7d275134769a9495feb7891b0ed5ab44",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "character-refs",
+      "repo": "eternityspring/shuohao-skills",
+      "author": "eternityspring / 烁皓",
+      "pinned_commit": "5612d2a0bd5f19d978c3ee19d1e42840335e3b4b",
+      "path": "skills/character-refs/SKILL.md",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/character-refs/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/eternityspring/shuohao-skills/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/character-refs/SKILL.md",
+      "license": "Apache-2.0",
+      "license_source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/LICENSE",
+      "role": "角色参考图生成与派生",
+      "input": [
+        "角色描述",
+        "确认后的角色字段",
+        "配置好的图像提供方"
+      ],
+      "output": [
+        "asset.json",
+        "角色参考PNG",
+        "本地报告、派生过期标记"
+      ],
+      "reuse_strategy": "参考资产生成适配器；单一正面全身锚点派生其他视角，记录参考依赖。",
+      "limitations": [
+        "涉及真实生成调用，需要运行环境和提供方；本次未执行。",
+        "仅角色参考生成，不含剧本、分镜或成片。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "16f39d589dbf727b90ef5d218447e1de5469bbd892e0b1a025340c5e050bc448",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "novel-art",
+      "repo": "eternityspring/shuohao-skills",
+      "author": "eternityspring / 烁皓",
+      "pinned_commit": "5612d2a0bd5f19d978c3ee19d1e42840335e3b4b",
+      "path": "skills/novel-art/SKILL.md",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-art/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/eternityspring/shuohao-skills/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-art/SKILL.md",
+      "license": "Apache-2.0",
+      "license_source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/LICENSE",
+      "role": "场景与叙事道具设定",
+      "input": [
+        "大纲与场景/道具清单",
+        "可选 outline.json"
+      ],
+      "output": [
+        "art.json",
+        "场景/道具状态与一致性锚点",
+        "提示词、Markdown/HTML报告"
+      ],
+      "reuse_strategy": "转为 Location/Prop/StateVariant，作为分镜可选资产与连续性约束。",
+      "limitations": [
+        "具体SKILL.md明确不出图，README存在更宽泛说法。",
+        "现有检查偏AI短剧资产，科学图表与精确标签需单独规格。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "688116bcb868ad68f0bfbe5d029f1d65b2f1ce2918b98734f653cea0216a1377",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "novel-script",
+      "repo": "eternityspring/shuohao-skills",
+      "author": "eternityspring / 烁皓",
+      "pinned_commit": "5612d2a0bd5f19d978c3ee19d1e42840335e3b4b",
+      "path": "skills/novel-script/SKILL.md",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-script/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/eternityspring/shuohao-skills/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-script/SKILL.md",
+      "license": "Apache-2.0",
+      "license_source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/LICENSE",
+      "role": "完整分集剧本与角色台词本",
+      "input": [
+        "outline.json",
+        "可选角色、美术设定",
+        "目标剧集范围"
+      ],
+      "output": [
+        "script.json",
+        "场次与动作/台词节拍流",
+        "按角色汇总台词本、时长估算、评审报告"
+      ],
+      "reuse_strategy": "接入完整剧本生成与规范化；每条台词带说话人并可导向TTS。",
+      "limitations": [
+        "不设计镜号、画面提示词或配乐。",
+        "语速折算只是估时；真实配音和动作时长仍需回测。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "689e28a0824dafad65eec3b0948fd9ffa12e369d74a2e07eeeb946ada711da58",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "novel-staging",
+      "repo": "eternityspring/shuohao-skills",
+      "author": "eternityspring / 烁皓",
+      "pinned_commit": "5612d2a0bd5f19d978c3ee19d1e42840335e3b4b",
+      "path": "skills/novel-staging/SKILL.md",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-staging/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/eternityspring/shuohao-skills/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-staging/SKILL.md",
+      "license": "Apache-2.0",
+      "license_source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/LICENSE",
+      "role": "场次开场站位与空间调度",
+      "input": [
+        "script.json",
+        "可选 art.json、outline.json、场景图片"
+      ],
+      "output": [
+        "staging.json",
+        "可拖动俯视HTML报告",
+        "每场开场blocking句"
+      ],
+      "reuse_strategy": "独立 BlockingPlan；保存人物位置、朝向、入场状态和空间锚点，再映射至首镜。",
+      "limitations": [
+        "只规划开场时刻；后续运动归分镜。",
+        "官方明确 storyboard 尚不自动读取 staging.json，需新增结构化桥接。",
+        "没有场景图时，按设定推测的位置属于暂定。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "0afc3ade75ee6b01323eec1c274c24a4df15c1fdb75e3209018dad1efc658288",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "novel-storyboard",
+      "repo": "eternityspring/shuohao-skills",
+      "author": "eternityspring / 烁皓",
+      "pinned_commit": "5612d2a0bd5f19d978c3ee19d1e42840335e3b4b",
+      "path": "skills/novel-storyboard/SKILL.md",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-storyboard/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/eternityspring/shuohao-skills/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/skills/novel-storyboard/SKILL.md",
+      "license": "Apache-2.0",
+      "license_source_url": "https://github.com/eternityspring/shuohao-skills/blob/5612d2a0bd5f19d978c3ee19d1e42840335e3b4b/LICENSE",
+      "role": "结构化分镜、关键帧计划与生产包",
+      "input": [
+        "script.json",
+        "角色/场景参考设定",
+        "可选blocking与镜头配方库",
+        "目标生成约束"
+      ],
+      "output": [
+        "storyboard.json：segment→cut→keyframe",
+        "画面和视频提示词、配音对齐单",
+        "Markdown/HTML、manifest及逐段生产资料"
+      ],
+      "reuse_strategy": "主要分镜候选器；解析为统一 Shot/Panel/RenderSegment，显式映射节拍覆盖和音画对齐。",
+      "limitations": [
+        "具体SKILL.md明确不产生关键帧图片；render/export消费外部已有帧。",
+        "原套件2–5秒切镜、默认15秒段等是其生产档案，不能固定为所有媒介规则。",
+        "生产包不等于任意平台原生可导入；需适配器验证。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "2af3bb17fa9719976fe9f2486ba09f26bdc4397aa45f13a18884408e2a7fe857",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "项目路由、制作形态与交付",
+      "input": [
+        "创作任务",
+        "项目文件与所选阶段"
+      ],
+      "output": [
+        "项目配置",
+        "按阶段的Markdown文档集合",
+        "本地Dashboard与交付清单"
+      ],
+      "reuse_strategy": "参考分阶段职责和交付检查；应用内由工作流选择所需技能。",
+      "limitations": [
+        "不是统一平台API，也不是分镜生成本体。",
+        "其五文档为创作真相的约定不能与应用JSON同时作为可独立写入的真相。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "937416036506f436d6b0a4346964509923eb9e7e4eb576ba09fbcd564d14d2cc",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-novel-analyze",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-novel-analyze/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-novel-analyze/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-novel-analyze/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "长篇原著分析与候选分集",
+      "input": [
+        "小说/长稿文件",
+        "章节与材料范围"
+      ],
+      "output": [
+        "章节索引",
+        "逐章功能提取、剧情单元",
+        "改编价值与分集候选"
+      ],
+      "reuse_strategy": "长材料接入前置分析；保留来源定位，分集是候选而非章节数直接转集数。",
+      "limitations": [
+        "只读分析；不写剧本、不建资产、不产媒体。",
+        "不替作者批准改编范围，文学功能分析也不等于现实事实核验。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "3a27882018eb77e8c6171b9cbcc2cdcebffdf527db636011fa60bf7ef9d4dec9",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-develop",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-develop/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-develop/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-develop/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "故事开发与改编方案",
+      "input": [
+        "原创想法、梗概、小说、系列笔记",
+        "或已有多集整稿"
+      ],
+      "output": [
+        "可追溯改编方案",
+        "创作简报、导演阐述、故事引擎",
+        "分集地图与交接事实"
+      ],
+      "reuse_strategy": "可做原创/改编入口，并把长篇切分与断点续做映射到应用版本。",
+      "limitations": [
+        "短剧/漫剧写作取向；科普需独立讲解规划器。",
+        "已有足够单集剧本可以直接进入下游，不强制补造全部开发资料。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "f8be5016b86865179cbb2694ef5bde5c0aff64144ea8d358ceb07f2d7563011f",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-write",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-write/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-write/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-write/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "剧本写作、规范化与定点修改",
+      "input": [
+        "本集意图或大纲",
+        "已有剧本或非规范文本",
+        "进入与退出状态"
+      ],
+      "output": [
+        "剧本.md",
+        "场景ID、动作、对白",
+        "VO/OS/SFX/画面文字等生产标签"
+      ],
+      "reuse_strategy": "候选剧本写作者或现稿规范化器；场次与对白ID映射到统一 Script。",
+      "limitations": [
+        "不负责资产、分镜或终审。",
+        "原生单集文件范式；全季完整交付需平台索引与逐集覆盖校验。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "6f45a000cb1432a293883e773a2d30568a37138ce4cdcbbfa7088be08bca5d6c",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-assets",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-assets/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-assets/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-assets/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "身份、造型、地点与道具状态",
+      "input": [
+        "当前剧本",
+        "项目视觉方向"
+      ],
+      "output": [
+        "视觉设定.md",
+        "身份、变体、连续性锁",
+        "必要声音方向与未决指代"
+      ],
+      "reuse_strategy": "复用身份/变体/瞬态区分，映射到人物、道具、场景状态表。",
+      "limitations": [
+        "不写图片提示词，不生成媒体。",
+        "角色信念和故事语义归写作；镜头姿势与视线归分镜。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "7f3f23503f70fb1255f7ee0837e4e49d970eb19f5955067b39a5e2340db3ca54",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-image-prompts",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-image-prompts/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-image-prompts/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-image-prompts/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "资产板与关键帧图片提示词",
+      "input": [
+        "已采用视觉设定",
+        "必要真实参考图",
+        "选定提示词语言"
+      ],
+      "output": [
+        "图片提示词.md",
+        "IMG条目与REF槽位",
+        "可复制图像提示词"
+      ],
+      "reuse_strategy": "图片规格候选器；将条目、参考用途与冻结正文转换到 ImageSpec。",
+      "limitations": [
+        "IMG只是提示词条目，不代表图片存在。",
+        "不调用图像供应商；实际生图交由执行适配器。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "25b1af4d203c20918fddd31054716e9ce5862cf66b289564fd6e9d37fd295634",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-storyboard",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-storyboard/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-storyboard/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-storyboard/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "镜头职责、边界与冻结关键帧",
+      "input": [
+        "完整当前剧本",
+        "必要视觉事实",
+        "可选制作时长和节奏档案"
+      ],
+      "output": [
+        "分镜.md",
+        "SHOT条目：来源、职责、时长、摄影、起点/动作/终点、声音",
+        "冻结首帧与可选尾帧提示词、REF/PLAN引用"
+      ],
+      "reuse_strategy": "分镜设计与连续性增强器；尤其复用场次覆盖、空间站位、稳定镜号与拆并镜身份。",
+      "limitations": [
+        "不生成媒体。",
+        "PLAN仅是挂图计划，不能冒充真实REF。",
+        "原生Markdown需严格解析成应用候选；可读文件不能直接当任意平台项目。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "44c36c92988050910c07beb1cf0a94a844416efb5bbdfeacef868b7bf509e886",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-video-prompts",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-video-prompts/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-video-prompts/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-video-prompts/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "模型方言与声音意图编译",
+      "input": [
+        "已采用分镜及关键帧",
+        "真实参考或挂图计划",
+        "目标模型能力档案"
+      ],
+      "output": [
+        "视频提示词.md",
+        "MOTION与SHOT关联",
+        "状态链、参考角色、可复制提示词",
+        "按需时间线音乐意图"
+      ],
+      "reuse_strategy": "把已批准分镜编译成供应商规格；锁定对白、时长、起止状态与参考用途。",
+      "limitations": [
+        "不能改分镜边界，也不产媒体。",
+        "具体模型方言需要随供应商文档核验。",
+        "有音乐意图与声音提示不代表完整音频剧分轨工程。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "5839ceb13d66d6606c65459ffd4a211735c7b4bb517b9bb1e187b72d2129f0cd",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-produce",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-produce/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-produce/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-produce/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "受控媒体执行与任务恢复",
+      "input": [
+        "固定的图片/视频/TTS/音乐job",
+        "真实参考资产",
+        "外部adapter配置和生产授权"
+      ],
+      "output": [
+        "媒体文件",
+        "任务ID、尝试与运行记录",
+        "可查询/取回的异步结果"
+      ],
+      "reuse_strategy": "参考任务准备、输入一致性检查、供应商ID先落盘及collect恢复；由平台执行层承接。",
+      "limitations": [
+        "需要外部凭据、供应商与运行依赖；本次未执行。",
+        "原生选择器对视频续接和多镜分组有明确限制，不能假定通用。",
+        "原套件逐次生产确认机制应与产品授权模型显式适配，不能静默绕开。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "7f46b64e6276196aa4790de3857182013af2b25347df77cbaf073313e071d25d",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-edit",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-edit/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-edit/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-edit/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "片段编排、声音、字幕与成片检查",
+      "input": [
+        "实际生成且可读的媒体",
+        "已采用分镜和剧本",
+        "交付规格"
+      ],
+      "output": [
+        "剪辑单.md与CUT条目",
+        "成片及中间素材",
+        "时长、响度、真峰等测量结果"
+      ],
+      "reuse_strategy": "作为后续媒体制作候选；借鉴源片入出点、声音跨切点、台词完整性和混音规格。",
+      "limitations": [
+        "需FFmpeg/ffprobe及特定叠层运行环境。",
+        "输入规格需统一，渲染成功不等于内容正确。",
+        "不改写台词或镜头职责；原生面向视频/静态漫剧，不应直接宣称独立音频剧导入。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "bcda54faa695f9fa9cda7df7ee82af8eda67fffe6f7ffa9e0a78f30daaf063c8",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-breakdown",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-breakdown/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-breakdown/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-breakdown/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "参考成片分析与计划对照",
+      "input": [
+        "有权分析的参考视频或字幕",
+        "本项目计划或成片"
+      ],
+      "output": [
+        "镜长、集长、对白密度等测量",
+        "机制分析与差距",
+        "按需参考剧本/分镜还原"
+      ],
+      "reuse_strategy": "作为人工评审辅助和已有自有成片的反向校核；测量与内容判断分开。",
+      "limitations": [
+        "不是原创分镜生成主线。",
+        "参考作品还原结果不自动成为可公开复用素材；默认保留在对标范围。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "575f139bb2f96768ae70c7c55dac518d36736fc944aa4fa6df11f9b1ff967057",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    },
+    {
+      "name": "short-drama-review",
+      "repo": "zenstory-ai/drama-skills",
+      "author": "ZenStory AI",
+      "pinned_commit": "3d813c30871b4db5f2387d83bdc3a49db8ce7b2b",
+      "path": "skills/short-drama-review/SKILL.md",
+      "source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-review/SKILL.md",
+      "raw_source_url": "https://raw.githubusercontent.com/zenstory-ai/drama-skills/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/skills/short-drama-review/SKILL.md",
+      "license": "MIT",
+      "license_source_url": "https://github.com/zenstory-ai/drama-skills/blob/3d813c30871b4db5f2387d83bdc3a49db8ce7b2b/LICENSE",
+      "role": "跨文档与媒体独立审阅",
+      "input": [
+        "指定范围的当前产物",
+        "实际可见媒体或授权观察证据"
+      ],
+      "output": [
+        "审查问题、位置、证据、影响、负责人",
+        "APPROVE/REVISE/PROVISIONAL等结论"
+      ],
+      "reuse_strategy": "分镜完成度、连续性、提示词边界和交付质量审核；问题回给拥有该对象的阶段。",
+      "limitations": [
+        "不修改受审源文件，不提交生产任务。",
+        "缺失或未查看媒体需标未知；不能由文件存在推断画面、口型和混音质量。"
+      ],
+      "inspection": {
+        "method": "read_only_source_review",
+        "entrypoint_fetched": true,
+        "source_sha256": "c42dfbc411c228a06ef3fcbac772cf60fb4cdef878044e24e29fab5a57e4c14a",
+        "installed": false,
+        "executed": false,
+        "runtime_quality_verified": false
+      }
+    }
+  ],
+  "proposed_gaps_not_existing_skills": [
+    "knowledge-source-claims: distinguish supported facts, quotations, opinions and dramatization",
+    "knowledge-script: full explanation/audio/video script from books and notes",
+    "audio-board: acoustic scenes, speaker turns, voice references, ambience, SFX, music, pauses and track timing",
+    "storyboard-normalizer: stable IDs and mappings across JSON, Markdown and provider-specific objects",
+    "adapter-preflight: target capability matrix, unsupported-field report and dry-run round trip",
+    "delivery-publisher: authenticated publishing, RSS and status receipts"
+  ],
+  "additional_references": [
+    {
+      "repo": "eternityspring/reelbench-skills",
+      "license": "Apache-2.0",
+      "verified_scope": "README and repository license label; not counted among 19 pinned reviewed skills",
+      "url": "https://github.com/eternityspring/reelbench-skills",
+      "relevance": [
+        "video-shots: reverse shot analysis",
+        "video-sync: visual comparison of film and shot measurements"
+      ]
+    },
+    {
+      "repo": "eternityspring/shuohao-skills",
+      "name": "shot-recipes",
+      "kind": "historical_skill_and_method_cards",
+      "pinned_commit": "ca08f136703cd7bf0408c4953d6538268e5226a0",
+      "removed_in_commit": "4813f87d16711cc3c8ebf9c509e6063d63616115",
+      "license": "Apache-2.0",
+      "independent_skill_count": 1,
+      "independent_card_ids": 71,
+      "english_versions_counted_as_separate_cards": false,
+      "current_maintenance_repository": "unverified",
+      "source_url": "https://github.com/eternityspring/shuohao-skills/blob/ca08f136703cd7bf0408c4953d6538268e5226a0/skills/shot-recipes/SKILL.md",
+      "use_strategy": "evaluate pinned historical methods in an isolated profile; provider-specific rules stay out of general storyboard rules",
+      "installed": false,
+      "executed": false,
+      "included_in_main_19_skill_count": false
+    }
+  ],
+  "platform_references": [
+    {
+      "repo": "HBAI-Ltd/Toonflow-app",
+      "pinned_commit": "6086cdffceb704a632eca143dd16cd461a78cdac",
+      "license": "MIT",
+      "kind": "platform_skills_and_reference_documents",
+      "paths": [
+        "packages/skills/v118workflow/SKILL.md",
+        "packages/skills/workflow/SKILL.md",
+        "packages/skills/canvas/SKILL.md",
+        "packages/mcp/skills/toonflow/SKILL.md",
+        "packages/mcp/README.md"
+      ],
+      "limitations": [
+        "workflow and v118workflow have incompatible provider-specific rules; select deliberately",
+        "MCP canvas operations require a connected frontend",
+        "reference documents are not each independent Skills"
+      ],
+      "reviewed": true,
+      "integrated": false
+    },
+    {
+      "repo": "chatfire-AI/huobao-drama",
+      "pinned_commit": "b48e6b2312166e25b1ff141832d2e82e5d63c142",
+      "license": "CC-BY-NC-SA-4.0",
+      "kind": "platform_skill_and_application_routes",
+      "paths": [
+        "backend/workspace/skills/storyboard-breaker/SKILL.md",
+        "backend/src/routes/storyboards.ts",
+        "backend/src/db/schema.ts"
+      ],
+      "limitations": [
+        "storyboard row may group multiple shots",
+        "REST writable fields are a subset of database columns",
+        "commercial reuse requires compatible authorization or independent implementation"
+      ],
+      "reviewed": true,
+      "integrated": false
+    }
+  ]
+}

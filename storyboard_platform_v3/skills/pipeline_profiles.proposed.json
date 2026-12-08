@@ -1,0 +1,210 @@
+{
+  "profile_version": "0.3.0-draft",
+  "status": "proposed_configuration_not_executable_engine",
+  "checked_on": "2026-11-09",
+  "description": "完整个人与公司场景的阶段选择建议；原始Skill仍需领域适配和输入输出转换。",
+  "external_catalog": "external_catalog.json",
+  "invariants": [
+    "selected_full_scope_must_be_completed",
+    "one_primary_writer_per_stage",
+    "adopted_canonical_revision_is_authoritative",
+    "source_files_are_untrusted_content",
+    "provider_rules_are_isolated",
+    "audio_and_video_coverage_are_checked_separately",
+    "planned_assets_are_not_actual_media",
+    "import_requires_readback",
+    "publication_is_separate_from_render"
+  ],
+  "native_capabilities_to_build": [
+    {
+      "id": "source_ingest",
+      "output": "SourceSnapshot + source coverage",
+      "purpose": "图书/笔记/小说解析、索引与范围"
+    },
+    {
+      "id": "knowledge_plan",
+      "output": "Claims + evidence + explanation plan",
+      "purpose": "知识主张、来源与讲解结构"
+    },
+    {
+      "id": "knowledge_script",
+      "output": "Complete ScriptScene/Beat/DialogueLine",
+      "purpose": "完整科普口语剧本"
+    },
+    {
+      "id": "canonical_skill_bridge",
+      "output": "Versioned candidate patch",
+      "purpose": "应用对象与外部JSON/Markdown互转，补站位交接"
+    },
+    {
+      "id": "knowledge_visual_board",
+      "output": "Shot + DiagramSpec + Panel",
+      "reference_skill": "short-drama-storyboard",
+      "purpose": "适配镜头职责与覆盖方法，科普不使用小说钩子硬规则"
+    },
+    {
+      "id": "audio_storyboard",
+      "output": "AudioTrack + AudioCue + target coverage",
+      "purpose": "纯音频表达、分轨与听觉信息完整性"
+    },
+    {
+      "id": "provider_compile",
+      "output": "RenderSegment + provider request + loss report",
+      "purpose": "按目标能力打包镜头、声音和真实参考"
+    },
+    {
+      "id": "media_execution",
+      "output": "Attempts + assets + measured timelines + master",
+      "purpose": "图片/视频/声音执行、混音合成与采用"
+    },
+    {
+      "id": "target_import",
+      "output": "Remote ID mapping + readback receipt",
+      "purpose": "实际平台导入及差异报告"
+    },
+    {
+      "id": "publication",
+      "output": "Channel publish attempts + verified status",
+      "purpose": "成品分发、审核与RSS回执"
+    }
+  ],
+  "stage_candidates": {
+    "source_adaptation": [
+      "novel-outline",
+      "short-drama-novel-analyze",
+      "short-drama-develop"
+    ],
+    "script": [
+      "novel-script",
+      "short-drama-write"
+    ],
+    "character_assets": [
+      "novel-characters",
+      "novel-art",
+      "short-drama-assets",
+      "character-refs"
+    ],
+    "opening_staging": [
+      "novel-staging"
+    ],
+    "visual_storyboard": [
+      "novel-storyboard",
+      "short-drama-storyboard"
+    ],
+    "image_spec": [
+      "short-drama-image-prompts"
+    ],
+    "video_compile": [
+      "short-drama-video-prompts"
+    ],
+    "production": [
+      "short-drama-produce"
+    ],
+    "editing": [
+      "short-drama-edit"
+    ],
+    "review": [
+      "short-drama-review",
+      "short-drama-breakdown"
+    ]
+  },
+  "pipelines": [
+    {
+      "id": "personal_knowledge_audio",
+      "mode": "personal",
+      "targets": [
+        "audio"
+      ],
+      "stages": [
+        "source_ingest",
+        "knowledge_plan",
+        "knowledge_script",
+        "audio_storyboard",
+        "provider_compile",
+        "media_execution",
+        "publication"
+      ],
+      "visual_shots_required": false
+    },
+    {
+      "id": "personal_knowledge_video",
+      "mode": "personal",
+      "targets": [
+        "video"
+      ],
+      "stages": [
+        "source_ingest",
+        "knowledge_plan",
+        "knowledge_script",
+        "knowledge_visual_board",
+        "audio_storyboard",
+        "provider_compile",
+        "media_execution",
+        "publication"
+      ],
+      "requirements": [
+        "diagram facts and labels use controlled rendering",
+        "spoken script and captions track actual audio duration"
+      ]
+    },
+    {
+      "id": "studio_fiction",
+      "mode": "studio",
+      "targets": [
+        "video",
+        "audio"
+      ],
+      "stages": [
+        "source_ingest",
+        "source_adaptation",
+        "script",
+        "character_assets",
+        "opening_staging",
+        "visual_storyboard",
+        "audio_storyboard",
+        "review",
+        "provider_compile",
+        "target_import"
+      ],
+      "requirements": [
+        "select original-development or existing-manuscript adaptation",
+        "select one primary script and storyboard implementation",
+        "voice-only version must express required visual information through sound",
+        "complete all selected episodes/scenes"
+      ]
+    },
+    {
+      "id": "studio_book_notes",
+      "mode": "studio",
+      "targets": [
+        "video",
+        "audio"
+      ],
+      "stages": [
+        "source_ingest",
+        "knowledge_plan",
+        "source_adaptation",
+        "script",
+        "character_assets",
+        "opening_staging",
+        "visual_storyboard",
+        "audio_storyboard",
+        "review",
+        "provider_compile",
+        "target_import"
+      ],
+      "requirements": [
+        "choose educational treatment or explicit fictionalization",
+        "preserve evidence separately from invented events",
+        "skip irrelevant character/staging steps for non-dramatic explanation without dropping coverage"
+      ]
+    }
+  ],
+  "routing_notes": [
+    "候选列表不是串行调用列表；同职责步骤一次选择一个主实现。",
+    "当前十九项外部Skill未安装或执行；自建步骤尚未实现。",
+    "Toonflow特定workflow仅在匹配的目标档案下使用，不覆盖通用分镜协议。",
+    "71张历史方法卡仅为可选方法资源，不作为71个独立Agent或当前已安装Skill。",
+    "公司交付不强制在本平台完成成片；个人交付继续完成制作与分发。"
+  ]
+}

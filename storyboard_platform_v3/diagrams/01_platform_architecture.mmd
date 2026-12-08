@@ -1,0 +1,29 @@
+flowchart TB
+    IN["图书、笔记、原创小说、现成小说"] --> SRC["解析、来源索引、范围与版本"]
+    SRC --> P["个人：主题与证据 → 完整讲解脚本"]
+    SRC --> B["公司：原创开发或改编 → 完整分集剧本"]
+    P --> CORE["分镜工作台"]
+    B --> CORE
+    SK["Skill Router：19 个外部 Skill 与 Toonflow 专业参考"] -. "按任务、媒介与平台选用" .-> CORE
+    CORE --> V["视觉分镜：Shot / Panel"]
+    CORE --> A["声音分镜：AudioCue"]
+    CORE --> T["时序、连续性、资产与版本"]
+    V --> SB["已采用的完整分镜方案"]
+    A --> SB
+    T --> SB
+    SB --> PM["个人：媒体生成与合成"]
+    PM --> DONE["完整音频节目或科普短视频"]
+    DONE --> PUB["授权分发：渠道 API、分享交接、RSS"]
+    SB --> CP["公司：平台编译与交付包"]
+    CP --> TARGET["Toonflow MCP、火宝 API、Reelbench 桥接、音频工作区"]
+    TARGET --> ACK["导入回读、ID 对账、制作交接"]
+    PUB --> NOTE["建议架构；平台接入待实现"]
+    ACK --> NOTE
+    classDef core fill:#17354C,color:#FFFFFF,stroke:#17354C;
+    classDef personal fill:#E9F6F3,color:#17354C,stroke:#B5DCD6;
+    classDef company fill:#EDF3F8,color:#17354C,stroke:#CEDBE7;
+    classDef method fill:#FCF1DE,color:#17354C,stroke:#E7CEA5;
+    class CORE,SB core;
+    class P,PM,DONE,PUB personal;
+    class B,CP,TARGET,ACK company;
+    class SK method;
