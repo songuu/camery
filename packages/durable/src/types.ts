@@ -23,6 +23,12 @@ export interface SignalInput extends TaskKey { gateKey: string; signalId: string
 export interface ReconcileInput extends TaskKey {
   stepKey: string; actorId: string; resolution: { kind: 'completed'; output: Json } | { kind: 'retry'; reason: string };
 }
+/** Trusted host replay of a recorded completed effect. Reopening a succeeded window additionally requires its business guard. */
+export interface RecordedTaskResume extends TaskKey{
+  expectedStatus?:'failed'|'succeeded';
+  actorId:string;workflow:string;version:number;inputFingerprint:string;expectedFence:number;reason:string;
+  completedExternal:{key:string;fingerprint:string;outputFingerprint:string};
+}
 /** Internal trusted-host persistence boundary; public APIs must authenticate tenant and human actors separately. */
 export interface DurableStore {
   enqueue(input: EnqueueTask): Promise<Task>;

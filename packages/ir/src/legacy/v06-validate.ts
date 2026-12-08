@@ -1,5 +1,6 @@
 import {StoryboardPackage,LEGACY_SCHEMA_VERSION} from './v06-schema';
 import type {StoryboardPackageV06} from './v06-schema';
+import type {WithNativeShotTakes} from '../shot-take.js';
 import {validatePackage as validateV05,validateParsedCore} from './v05-validate';
 import type {Issue,ValidationOptions,ValidationReport} from './v05-validate';
 export type {Issue,ValidationOptions,ValidationReport} from './v05-validate';
@@ -10,7 +11,7 @@ export function developmentDependencyIssues(pkg:StoryboardPackage):readonly Deve
   return parsedDevelopmentDependencyIssues(pkg);
 }
 /** Keep the complete graph visible while reusing frozen development dependency semantics in newer parsed schemas. */
-export function parsedDevelopmentDependencyIssues(pkg:Omit<StoryboardPackageV06,'schema_version'>):readonly DevelopmentDependencyIssue[]{
+export function parsedDevelopmentDependencyIssues(pkg:WithNativeShotTakes<Omit<StoryboardPackageV06,'schema_version'>>):readonly DevelopmentDependencyIssue[]{
   const versions=new Map<string,number>();for(const rows of Object.values(pkg))if(Array.isArray(rows))for(const row of rows)if(row&&typeof row==='object'&&'id' in row&&'version' in row)versions.set(row.id,row.version);
   const result:DevelopmentDependencyIssue[]=[];const check=(objectId:string,ref:{id:string;version:number})=>{const actualVersion=versions.get(ref.id)??null;if(actualVersion!==ref.version)result.push({objectId,referenceId:ref.id,expectedVersion:ref.version,actualVersion});};
   const planRefs=(plan:StoryboardPackageV06['development_plans'][number])=>[plan.world,...plan.characters,...plan.relationships];
@@ -25,10 +26,10 @@ export function validatePackage(input:unknown,options:ValidationOptions={}):Vali
   return validateParsedDevelopment(p,options);
 }
 /** Call only after validating the exact version-specific schema; extra collections must remain visible to the core. */
-export function validateParsedDevelopment(p:Omit<StoryboardPackageV06,'schema_version'>,options:ValidationOptions={}):ValidationReport{
+export function validateParsedDevelopment(p:WithNativeShotTakes<Omit<StoryboardPackageV06,'schema_version'>>,options:ValidationOptions={},nativeTakeSources=false):ValidationReport{
   // The parsed complete graph lets the original lock and snapshot checks see new objects and fields too.
   const {worlds,character_relationships,development_plans,episode_plans}=p;
-  const report=validateParsedCore(p,options);const errors:Issue[]=[...report.errors];const warnings:Issue[]=[...report.warnings];
+  const report=validateParsedCore(p,options,nativeTakeSources);const errors:Issue[]=[...report.errors];const warnings:Issue[]=[...report.warnings];
   const error=(code:string,where:string,message:string)=>{errors.push({code,where,message});};
   const unique=(values:readonly string[],where:string)=>{if(new Set(values).size!==values.length)error('DUPLICATE_REFERENCE',where,'References or local keys must be unique in their namespace');};
   const need=<T extends {id:string}>(rows:readonly T[],id:string,where:string)=>{const row=rows.find(value=>value.id===id);if(!row)error('MISSING_REFERENCE',where,'Referenced development object is absent from the expected collection');return row;};

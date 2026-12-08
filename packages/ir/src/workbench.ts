@@ -1,5 +1,11 @@
 import {z} from 'zod';
-import {ChangeSet,StableId,EditableCollection,SCHEMA_VERSION,OUTLINE_SCHEMA_VERSION,LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION} from './schema';
+import {AnchorRetainedSourcesSchema} from './anchor-native-retention.js';
+import {ShotTakeLineageSchema} from './shot-take.js';
+import {ShotStructureEvidenceSchema} from './shot-structure.js';
+import {WorkbenchDraftCandidateSourceSchema} from './workbench-author-types.js';
+import {WorkbenchAgentOriginSchema,CandidateAuthorKindSchema,candidateAgentProvenanceMatches} from './workbench-agent-provenance.js';
+import {WorkbenchCompensationOriginSchema,compensationProvenanceMatches} from './workbench-compensation-origin.js';
+import {ChangeSet,StableId,EditableCollection,SCHEMA_VERSION,CONTINUITY_SCHEMA_VERSION,OUTLINE_SCHEMA_VERSION,LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION} from './schema';
 
 const integer=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const revision=integer.min(1);
@@ -15,7 +21,7 @@ export const WorkbenchActionReceiptSchema=z.strictObject({version:z.literal(1),c
   rejection:z.strictObject({actor_id:StableId,reason:text(500),at:z.iso.datetime({precision:3})}).nullable(),
 });
 export type WorkbenchActionReceipt=z.infer<typeof WorkbenchActionReceiptSchema>;
-export const WorkbenchStateSchema=z.strictObject({contractVersion:z.literal(1),projectKey:id,projectId:StableId,schemaVersion:z.enum([LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION,OUTLINE_SCHEMA_VERSION,SCHEMA_VERSION]),snapshotRevision:revision,writeVersion:revision,
+export const WorkbenchStateSchema=z.strictObject({contractVersion:z.literal(1),projectKey:id,projectId:StableId,schemaVersion:z.enum([LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION,OUTLINE_SCHEMA_VERSION,CONTINUITY_SCHEMA_VERSION,SCHEMA_VERSION]),snapshotRevision:revision,writeVersion:revision,
   actorId:StableId.nullable(),canWrite:z.boolean(),canReview:z.boolean(),nativePending:integer,counts:z.array(z.strictObject({collection:text(64),count:integer})).max(64),
 });
 export type WorkbenchState=z.infer<typeof WorkbenchStateSchema>;
@@ -24,16 +30,17 @@ const source=z.discriminatedUnion('kind',[
   z.strictObject({kind:z.literal('development'),runId:id,state:z.enum(['current','stale','unavailable','unchecked'])}),
 ]);
 export const WorkbenchCandidateSummarySchema=z.strictObject({contractVersion:z.literal(1),projectKey:id,candidateId:StableId,applicationId:id.nullable(),managed:z.boolean(),status:z.enum(['prepared','candidate','adopted','rejected','conflicted','unchanged']),
-  authorId:StableId,authorKey:id.nullable(),createdAt:z.iso.datetime({precision:3}).nullable(),baseRevision:revision,source,
-});
+  authorId:StableId,authorKey:id.nullable(),createdAt:z.iso.datetime({precision:3}).nullable(),baseRevision:revision,source,authorKind:CandidateAuthorKindSchema.optional(),workbenchAgent:WorkbenchAgentOriginSchema.optional(),compensation:WorkbenchCompensationOriginSchema.optional(),
+}).refine(candidateAgentProvenanceMatches,{message:'Workbench agent provenance must match the actual managed agent author'}).refine(compensationProvenanceMatches,{message:'Compensation provenance must match the actual managed human author'});
 export type WorkbenchCandidateSummary=z.infer<typeof WorkbenchCandidateSummarySchema>;
 export const WorkbenchDifferenceSchema=z.strictObject({collection:text(64),id:StableId,kind:z.enum(['add','replace','remove']),before:z.record(z.string(),z.unknown()).nullable(),after:z.record(z.string(),z.unknown()).nullable()});
 export const WorkbenchDerivationSchema=z.strictObject({sourceChangeId:StableId,requestDigest:hash,operationIds:z.array(StableId).min(1).max(500)})
   .refine(value=>new Set(value.operationIds).size===value.operationIds.length,{message:'Selection operations must be unique'});
 export const WorkbenchOperationSummarySchema=z.strictObject({operationId:StableId,kind:text(64),collection:text(64).nullable(),target:StableId.nullable(),selectable:z.boolean()});
-export const WorkbenchCandidateDetailSchema=WorkbenchCandidateSummarySchema.extend({snapshotRevision:revision,writeVersion:revision,baseWriteVersion:revision.nullable(),scope:WorkbenchScopeSchema,
+export const WorkbenchCandidateDetailSchema=WorkbenchCandidateSummarySchema.safeExtend({snapshotRevision:revision,writeVersion:revision,baseWriteVersion:revision.nullable(),scope:WorkbenchScopeSchema,
+  authorDraft:WorkbenchDraftCandidateSourceSchema.optional(),
   differences:z.array(WorkbenchDifferenceSchema).max(500),issues:z.array(WorkbenchIssueSchema).max(500),warnings:z.array(WorkbenchIssueSchema).max(500),canAdopt:z.boolean(),canReject:z.boolean(),
-  blockingReasons:z.array(text(128)).max(32),preparation:WorkbenchActionReceiptSchema.nullable(),derivation:WorkbenchDerivationSchema.optional(),operations:z.array(WorkbenchOperationSummarySchema).max(500).optional(),
+  blockingReasons:z.array(text(128)).max(32),preparation:WorkbenchActionReceiptSchema.nullable(),derivation:WorkbenchDerivationSchema.optional(),operations:z.array(WorkbenchOperationSummarySchema).max(500).optional(),retainedSources:AnchorRetainedSourcesSchema.optional(),shotStructure:ShotStructureEvidenceSchema.optional(),
 });
 export type WorkbenchCandidateDetail=z.infer<typeof WorkbenchCandidateDetailSchema>;
 export const WorkbenchCandidateListQuerySchema=z.strictObject({runId:id.optional(),cursor:z.string().min(1).max(4096).optional(),limit:z.coerce.number().int().min(1).max(50).optional()});
@@ -48,7 +55,7 @@ export const WorkbenchPreviewSchema=z.strictObject({change:commandChange,expecte
 export const WorkbenchSubmitSchema=WorkbenchExpectationSchema.extend({applicationId:id,change:commandChange});
 export const WorkbenchAdoptSchema=WorkbenchExpectationSchema.extend({scope:WorkbenchScopeSchema});
 export const WorkbenchRejectSchema=WorkbenchExpectationSchema.extend({scope:WorkbenchScopeSchema,reason:text(500)});
-export const WorkbenchUpgradeSchema=WorkbenchExpectationSchema.extend({applicationId:id});
+export const WorkbenchUpgradeSchema=WorkbenchExpectationSchema.extend({applicationId:id,expectedProjectId:StableId.optional()});
 export const WorkbenchPreviewResultSchema=z.strictObject({contractVersion:z.literal(1),status:z.enum(['candidate','rejected','conflicted']),snapshotRevision:revision,writeVersion:revision,differences:z.array(WorkbenchDifferenceSchema).max(500),issues:z.array(WorkbenchIssueSchema).max(500),warnings:z.array(WorkbenchIssueSchema).max(500)});
 export type WorkbenchPreviewResult=z.infer<typeof WorkbenchPreviewResultSchema>;
 export const workbenchEnvelope=<S extends z.ZodType>(data:S)=>z.strictObject({data,requestId:id});
@@ -67,16 +74,17 @@ export type WorkbenchReadQuery=z.infer<typeof WorkbenchReadQuerySchema>;
 export const WorkbenchObjectRowSchema=z.strictObject({ref:WorkbenchObjectRefSchema,role:z.enum(['owned','context']),value:z.record(z.string(),z.unknown())})
   .refine(row=>row.value['id']===row.ref.id&&row.value['version']===row.ref.version,{message:'Object value must match its revision reference'});
 export const WorkbenchRelationSchema=z.strictObject({kind:z.enum(['ownership','reference','provenance','shot_take','continuity']),from:WorkbenchObjectRefSchema,to:WorkbenchObjectRefSchema,field:text(512),pin:z.enum(['explicit','snapshot']),currentVersion:revision,stale:z.boolean()});
-export const WorkbenchSnapshotSchema=z.strictObject({contractVersion:z.literal(1),projectKey:id,projectId:StableId,schemaVersion:z.enum([LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION,OUTLINE_SCHEMA_VERSION,SCHEMA_VERSION]),snapshotRevision:revision,writeVersion:revision,
+export const WorkbenchSnapshotSchema=z.strictObject({contractVersion:z.literal(1),projectKey:id,projectId:StableId,schemaVersion:z.enum([LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION,OUTLINE_SCHEMA_VERSION,CONTINUITY_SCHEMA_VERSION,SCHEMA_VERSION]),snapshotRevision:revision,writeVersion:revision,
   scope:WorkbenchScopeSchema,renditionId:StableId.nullable(),nextCursor:z.string().max(4096).nullable(),counts:z.array(z.strictObject({collection:WorkbenchCollectionSchema,count:integer})).max(64),
   capabilities:z.strictObject({canWrite:z.boolean(),canReview:z.boolean(),canReadMedia:z.literal(false)}),
   rows:z.array(WorkbenchObjectRowSchema).max(200),relations:z.array(WorkbenchRelationSchema).max(10000),
   lineage:z.array(z.strictObject({from_ids:z.array(StableId).min(1),to_ids:z.array(StableId).min(1),revision})).max(65536),
+  takeLineage:z.array(ShotTakeLineageSchema).max(65536).optional(),
   // Existing IR lock text is unbounded; the complete response byte budget limits transport size.
   locks:z.array(z.strictObject({ref:WorkbenchObjectRefSchema,target:StableId,fields:z.array(z.string().min(1)).max(65536),ownerId:StableId,reason:z.string().min(1)})).max(65536),
 });
 export type WorkbenchSnapshot=z.infer<typeof WorkbenchSnapshotSchema>;
-export const WorkbenchHistoryQuerySchema=z.strictObject({expectedRevision:z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),cursor:z.string().min(1).max(4096).optional(),limit:z.coerce.number().int().min(1).max(50).optional()});
+export const WorkbenchHistoryQuerySchema=z.strictObject({expectedRevision:z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),cursor:z.string().min(1).max(4096).optional(),limit:z.coerce.number().int().min(1).max(50).optional(),version:z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional()}).refine(value=>value.version===undefined||value.cursor===undefined&&(value.limit===undefined||value.limit===1),{message:'An exact historical version reads one original record without a pagination cursor'});
 export type WorkbenchHistoryQuery=z.infer<typeof WorkbenchHistoryQuerySchema>;
 export const WorkbenchObjectHistorySchema=z.strictObject({contractVersion:z.literal(1),projectKey:id,projectId:StableId,collection:WorkbenchCollectionSchema,objectId:StableId,snapshotRevision:revision,writeVersion:revision,nextCursor:z.string().max(4096).nullable(),
   items:z.array(z.strictObject({ref:WorkbenchObjectRefSchema,parentVersion:revision.nullable(),snapshotRevision:revision,changeId:StableId.nullable(),deleted:z.boolean(),value:z.record(z.string(),z.unknown()).nullable()})

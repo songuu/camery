@@ -8,8 +8,8 @@ const missing = id('missing');
 const cases: Array<[string, Edit]> = [
   ['MISSING_REFERENCE', p => { p.shot_takes[0]!.shot_id = missing; }],
   ['MISSING_REFERENCE', p => { p.shot_takes[0]!.segment_revision_id.id = missing; }],
-  ['MISSING_REFERENCE', p => { p.shot_takes[0]!.media_asset_id.id = missing; }],
-  ['STALE_REFERENCE', p => { p.shot_takes[0]!.media_asset_id.version++; }],
+  ['MISSING_REFERENCE', p => { p.shot_takes[0]!.media_asset_id!.id = missing; }],
+  ['STALE_REFERENCE', p => { p.shot_takes[0]!.media_asset_id!.version++; }],
   ['STALE_REFERENCE', p => { p.shot_takes[0]!.segment_revision_id.version++; }],
   ['TARGET', p => { p.segments[0]!.rendition_id = id('rnd_a'); }],
   ['TAKE_PROVENANCE', p => { row(p.assets, 'video').generated_from_segment = null; }],
@@ -48,6 +48,7 @@ describe('adopted material uses', () => {
   it('supports a multi-piece shot, a measured duration and explicit speed change', () => {
     const pkg = mutate(makeProductionPackage(), p => {
       const first = p.shot_takes[0]!;
+      if (first.media_asset_id === null) throw new Error('expected concrete take');
       first.source_out = 4.5;
       first.playback_rate = { numerator: 2, denominator: 1 };
       p.shots[0]!.duration.measured = 4;

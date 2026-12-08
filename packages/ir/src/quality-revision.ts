@@ -1,0 +1,11 @@
+import {z} from 'zod';
+import {IntakeIdSchema as id} from './trend-intake';
+import {QualityLaunchSourceSchema} from './quality-launch';
+const hash=z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/);
+export const QualityRevisionContextQuerySchema=z.strictObject({runId:id});
+export const QualityRevisionContextSchema=z.strictObject({contractVersion:z.literal(1),tenantId:id,projectKey:id,runId:id,runDigest:hash,stateDigest:hash,authorId:id,status:z.string().min(1).max(128),cycleCount:z.union([z.literal(1),z.literal(2)]),source:z.strictObject({kind:z.enum(['outline','screenplay']),objectId:id,digest:hash,variant:z.enum(['candidate','reviewed'])}),canRevise:z.boolean(),reason:z.enum(['available','not_author','role_read_only','writes_disabled','writer_missing','cycle_limit','not_revisable']),currentness:z.literal('not_checked'),readOnly:z.literal(true)});
+export type QualityRevisionContext=z.infer<typeof QualityRevisionContextSchema>;
+export const QualityRevisionCommandSchema=z.strictObject({runId:id,expectedRunDigest:hash,expectedStateDigest:hash,source:QualityLaunchSourceSchema});
+export type QualityRevisionCommand=z.infer<typeof QualityRevisionCommandSchema>;
+export const QualityRevisionReceiptSchema=z.strictObject({contractVersion:z.literal(1),tenantId:id,projectKey:id,runId:id,runDigest:hash,commandDigest:hash,expectedStateDigest:hash,controlDigest:hash,stateDigest:hash,source:z.strictObject({kind:z.enum(['outline','screenplay']),objectId:id,variant:z.enum(['candidate','reviewed']),digest:hash}),actorId:id,at:z.iso.datetime({precision:3}),cycle:z.literal(2),initialStatus:z.string().min(1).max(128),sourceStatus:z.literal('historical_quality_revision'),dispatch:z.literal('not_requested'),requiresHumanReview:z.literal(true),mediaQualityVerified:z.literal(false),legalClearance:z.literal(false)});
+export type QualityRevisionReceipt=z.infer<typeof QualityRevisionReceiptSchema>;

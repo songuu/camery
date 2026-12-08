@@ -2,7 +2,7 @@ import { StableId } from '@camery/ir';
 import { sql, type SQL } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Pool, PoolClient } from 'pg';
-import { adoptChangeSet, createVersionState, rejectChangeSet, submitChangeSet } from '../engine';
+import { adoptChangeSet, createVersionState, restoreVersionState, rejectChangeSet, submitChangeSet } from '../engine';
 import { VersioningError } from '../errors';
 import { synchronousGrant } from '../grants';
 import { jsonSignature, nextVersion } from '../objects';
@@ -94,14 +94,13 @@ export class PostgresVersionStore {
   }
   private async load(tx: Executor, key: VersionProjectKey, row: ProjectRow): Promise<StoredVersionState> {
     const snapshots = await tx.execute<{ package: unknown }>(sql`SELECT package FROM camery_versioning.snapshots WHERE ${where(key)} AND revision=${row.head_revision}`);
-    let state: VersionState;
-    try { state = createVersionState(snapshots.rows[0]?.package); }
-    catch { throw new VersionPersistenceError('CORRUPT_STATE', 'read head', key.projectId); }
-    if (state.head.project.id !== key.projectId || state.head.package_id !== row.package_id || state.head.revision.number !== number(row.head_revision, key.projectId)) throw new VersionPersistenceError('CORRUPT_STATE', 'read head identity', key.projectId);
     const changes = await tx.execute<{ record: StoredChange }>(sql`SELECT record FROM camery_versioning.changes WHERE ${where(key)} ORDER BY sequence`);
     const revisions = await tx.execute<{ record: ObjectRevision }>(sql`SELECT record FROM camery_versioning.object_revisions WHERE ${where(key)} ORDER BY sequence`);
     const adoptions = await tx.execute<{ record: AdoptionRecord }>(sql`SELECT record FROM camery_versioning.adoptions WHERE ${where(key)} ORDER BY to_revision`);
-    state.changes = changes.rows.map(r => r.record); state.revisions = revisions.rows.map(r => r.record); state.adoptions = adoptions.rows.map(r => r.record);
+    let state: VersionState;
+    try { state = restoreVersionState({head:snapshots.rows[0]?.package,changes:changes.rows.map(r=>r.record),revisions:revisions.rows.map(r=>r.record),adoptions:adoptions.rows.map(r=>r.record)}); }
+    catch { throw new VersionPersistenceError('CORRUPT_STATE', 'read head', key.projectId); }
+    if (state.head.project.id !== key.projectId || state.head.package_id !== row.package_id || state.head.revision.number !== number(row.head_revision, key.projectId)) throw new VersionPersistenceError('CORRUPT_STATE', 'read head identity', key.projectId);
     return { state, writeVersion: number(row.write_version, key.projectId) };
   }
   async read(input: VersionProjectKey): Promise<StoredVersionState | null> {
@@ -111,16 +110,33 @@ export class PostgresVersionStore {
       return rows.rows[0] ? this.load(tx, key, rows.rows[0]) : null;
     }, { isolationLevel: 'repeatable read', accessMode: 'read only' }));
   }
+  /** Trusted read-only composition; the caller owns its transaction and connection. Hold the project row while loading owned history. */
+  async readInTransaction(client:PoolClient,input:VersionProjectKey):Promise<StoredVersionState|null>{
+    const key=projectKey(input);return this.operation(key,'read in transaction',async()=>{const tx=drizzle(client),rows=await tx.execute<ProjectRow>(sql`SELECT * FROM camery_versioning.projects WHERE ${where(key)} FOR SHARE`);return rows.rows[0]?this.load(tx,key,rows.rows[0]):null;});
+  }
+  /** Adoption source checks hold the project write lock through the existing owned transaction; no shared-lock upgrade race. */
+  async readForUpdateInTransaction(client:PoolClient,input:VersionProjectKey):Promise<StoredVersionState|null>{
+    const key=projectKey(input);return this.operation(key,'read for update in transaction',async()=>{const tx=drizzle(client),rows=await tx.execute<ProjectRow>(sql`SELECT * FROM camery_versioning.projects WHERE ${where(key)} FOR UPDATE`);return rows.rows[0]?this.load(tx,key,rows.rows[0]):null;});
+  }
   async initialize(input: VersionProjectKey, snapshot: unknown): Promise<StoredVersionState> {
     const key = projectKey(input); const baseline = createVersionState(snapshot);
     if (baseline.head.project.id !== key.projectId) throw new VersionPersistenceError('PROJECT_MISMATCH', 'initialize', key.projectId);
-    return this.operation(key, 'initialize', () => this.db.transaction(async tx => {
+    return this.operation(key, 'initialize', () => this.db.transaction(tx => this.initializeState(tx, key, baseline)));
+  }
+  /** Trusted installer composition only. The caller owns BEGIN/COMMIT/ROLLBACK and the supplied client. */
+  async initializeNewInTransaction(client: PoolClient, input: VersionProjectKey, snapshot: unknown): Promise<StoredVersionState> {
+    const key = projectKey(input); const baseline = createVersionState(snapshot);
+    if (baseline.head.project.id !== key.projectId) throw new VersionPersistenceError('PROJECT_MISMATCH', 'initialize', key.projectId);
+    return this.operation(key, 'initialize new in transaction', () => this.initializeState(drizzle(client), key, baseline, true));
+  }
+  private async initializeState(tx: Executor, key: Readonly<VersionProjectKey>, baseline: VersionState, requireNew = false): Promise<StoredVersionState> {
       const inserted = await tx.execute(sql`INSERT INTO camery_versioning.projects(tenant_id,project_id,package_id,initial_revision,head_revision)
         VALUES (${key.tenantId},${key.projectId},${baseline.head.package_id},${baseline.head.revision.number},${baseline.head.revision.number}) ON CONFLICT DO NOTHING RETURNING project_id`);
       const selected = await tx.execute<ProjectRow>(sql`SELECT * FROM camery_versioning.projects WHERE ${where(key)} FOR UPDATE`);
       const row = selected.rows[0];
       if (!row) throw new VersionPersistenceError('INITIALIZATION_CONFLICT', 'initialize package identity', key.projectId);
       if (!inserted.rows.length) {
+        if (requireNew) throw new VersionPersistenceError('INITIALIZATION_CONFLICT', 'initialize requires new project', key.projectId);
         const initial = await tx.execute<{ package: unknown }>(sql`SELECT package FROM camery_versioning.snapshots WHERE ${where(key)} AND revision=${row.initial_revision}`);
         if (jsonSignature(initial.rows[0]?.package) !== jsonSignature(baseline.head)) throw new VersionPersistenceError('INITIALIZATION_CONFLICT', 'initialize baseline', key.projectId);
         return this.load(tx, key, row);
@@ -128,7 +144,6 @@ export class PostgresVersionStore {
       await this.snapshot(tx, key, baseline);
       await this.history(tx, key, baseline.revisions, []);
       return { state: baseline, writeVersion: 1 };
-    }));
   }
   private async snapshot(tx: Executor, key: VersionProjectKey, state: VersionState): Promise<void> {
     await tx.execute(sql`INSERT INTO camery_versioning.snapshots(tenant_id,project_id,revision,package) VALUES (${key.tenantId},${key.projectId},${state.head.revision.number},${json(state.head)})`);

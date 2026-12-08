@@ -1,4 +1,5 @@
-import { ChangeSet, EditableCollection, StableId, StoryboardPackage, validatePackage,upgradeV05Package,upgradeV06Package,upgradeV07Package,LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION } from '@camery/ir';
+import { ChangeSet, EditableCollection, StableId, StoryboardPackage, validatePackage,upgradeV05Package,upgradeV06Package,upgradeV07Package,upgradeV08Package,LEGACY_SCHEMA_VERSION,DEVELOPMENT_SCHEMA_VERSION,OUTLINE_SCHEMA_VERSION } from '@camery/ir';
+import {assertAnchorHistory} from './anchor-history.js';
 import { moveClip, TimelineError } from '@camery/timeline';
 import { applyShotEdit, ShotEditError } from './shot-edits';
 import { VersioningError } from './errors';
@@ -14,6 +15,9 @@ function requireObject(pkg: StoryboardPackage, id: string, collection?: string):
 
 /** schema 边界内的动态集合操作；最后必须重新通过完整 IR 校验，不能把 record 写入直接当成已验证内容。 */
 function rows(pkg: StoryboardPackage, collection: EditableCollection): VersionedObject[] {
+  if(collection==='director_plans'&&pkg.schema_version==='0.9.0-draft'&&pkg.director_plans===undefined)pkg.director_plans=[];
+  if(collection==='blocking_plans'&&pkg.schema_version==='0.9.0-draft'&&pkg.blocking_plans===undefined)pkg.blocking_plans=[];
+  if(collection==='rhythm_plans'&&pkg.schema_version==='0.9.0-draft'&&pkg.rhythm_plans===undefined)pkg.rhythm_plans=[];
   const value=(pkg as unknown as Record<string,unknown>)[collection];
   if(!Array.isArray(value))throw new VersioningError('SCHEMA_VERSION','/ops','Collection does not exist in this schema version');
   return value as VersionedObject[];
@@ -42,6 +46,7 @@ function humanRequest(request: ChangeSet): void {
 
 export function evaluate(state: VersionState, request: ChangeSet, options: SubmitOptions): StoredChange {
   const warnings: VersionIssue[] = [];
+  const transientTakes:Record<string,unknown>[]=[];
   const generated: string[] = [];
   let draft = structuredClone(state.head);
   const initial = objects(state.head);
@@ -91,7 +96,7 @@ export function evaluate(state: VersionState, request: ChangeSet, options: Submi
       if(op.op==='upgrade_schema'){
         humanRequest(request);
         if(draft.schema_version!==op.from)throw new VersioningError('SCHEMA_VERSION',`/ops/${index}`,'Only a legacy head may be upgraded');
-        draft=op.from===LEGACY_SCHEMA_VERSION?upgradeV05Package(draft):op.from===DEVELOPMENT_SCHEMA_VERSION?upgradeV06Package(draft):upgradeV07Package(draft);
+        draft=op.from===LEGACY_SCHEMA_VERSION?upgradeV05Package(draft):op.from===DEVELOPMENT_SCHEMA_VERSION?upgradeV06Package(draft):op.from===OUTLINE_SCHEMA_VERSION?upgradeV07Package(draft):upgradeV08Package(draft);
       }else if (op.op === 'update' || op.op === 'replace' || op.op === 'remove') {
         const original = requireObject(draft, op.target, op.collection);
         directBefore={id:op.target,collection:op.collection,value:original};
@@ -167,9 +172,13 @@ export function evaluate(state: VersionState, request: ChangeSet, options: Submi
         const afterObjects=objects(draft);
         for(const [id,old] of objects(before)){
           const current=afterObjects.get(id);
+          if(draft.schema_version==='0.9.0-draft'&&current===undefined&&old.collection==='shot_takes'&&!initial.has(id))transientTakes.push(structuredClone(old.value));
           if(current===undefined||jsonSignature(old.value)!==jsonSignature(current.value))touched.add(id);
         }
-      }else if(directBefore)checkObjectLocks(directBefore.id,directBefore.collection,directBefore.value,directAfter,draft.locks);
+      }else if(directBefore){
+        checkObjectLocks(directBefore.id,directBefore.collection,directBefore.value,directAfter,draft.locks);
+        if(draft.schema_version==='0.9.0-draft'&&directAfter===undefined&&directBefore.collection==='shot_takes'&&!initial.has(directBefore.id))transientTakes.push(structuredClone(directBefore.value));
+      }
     }
     for (const id of touched) if (initial.has(id) && !base.has(id)) throw new VersioningError('BASE_REQUIRED', '/base_revisions/' + id, 'Every explicit and implicit write requires an object base revision');
     for (const [id, row] of objects(draft)) {
@@ -182,21 +191,26 @@ export function evaluate(state: VersionState, request: ChangeSet, options: Submi
     draft.revision = { number: nextVersion(state.head.revision.number), status: 'candidate', note: request.id };
     const parsed = StoryboardPackage.safeParse(draft);
     if (!parsed.success) return fail('rejected', parsed.error.issues.map(i => ({ code: 'SCHEMA', where: '/' + i.path.join('/'), message: i.message })));
+    // Nested cameras are not direct add operations, so reserve metadata identities explicitly before accepting them.
+    const cameraMetadataIds=new Set([request.id,...opIds,...state.changes.flatMap(change=>[change.request.id,...change.request.ops.map(op=>op.op_id)])]);
     for (const [id, owner] of identityOwners(parsed.data)) {
       const oldOwner = originalOwners.get(id);
+      if(oldOwner===undefined&&owner.startsWith('blocking_plans/')&&cameraMetadataIds.has(id))throw new VersioningError('ID_REUSE','/objects/'+id,'A new camera identity cannot reuse a change or operation identity');
       if ((oldOwner !== undefined && oldOwner !== owner) || (oldOwner === undefined && historical.has(id)))
         throw new VersioningError('ID_REUSE', '/objects/' + id, 'Stable identity cannot be reassigned or reused after retirement');
     }
     const report = validatePackage(parsed.data);
     if (!report.valid) return fail('rejected', report.errors);
-    warnings.push(...report.warnings.filter(issue=>issue.code==='STALE_DEVELOPMENT_DEPENDENCY'||issue.code==='STALE_OUTLINE_DEPENDENCY'||issue.code==='STALE_CONTINUITY_DEPENDENCY'));
+    const lineageIds=new Set(parsed.data.schema_version==='0.9.0-draft'?(parsed.data.shot_take_lineage??[]).flatMap(row=>[...row.from_ids,...row.to_ids]):[]),transientWitnesses=transientTakes.filter(row=>lineageIds.has(row['id'] as string));
+    assertAnchorHistory(state,parsed.data,transientWitnesses);
+      warnings.push(...report.warnings.filter(issue=>issue.code==='STALE_DEVELOPMENT_DEPENDENCY'||issue.code==='STALE_OUTLINE_DEPENDENCY'||issue.code==='STALE_CONTINUITY_DEPENDENCY'||issue.code==='STALE_ANCHOR_REFERENCE'||issue.code==='STALE_DIRECTOR_SOURCE'||issue.code==='STALE_BLOCKING_SOURCE'||issue.code==='STALE_SHOT_BLOCKING_SOURCE'||issue.code==='STALE_TAKE_SOURCE'||issue.code==='PLANNED_TAKE'||issue.code==='STALE_RHYTHM_SOURCE'));
     const final = objects(parsed.data);
     const affected = [...new Set([...initial.keys(), ...final.keys()])].filter(id => {
       const before = initial.get(id);
       const after = final.get(id);
       return before === undefined || after === undefined || jsonSignature(before.value) !== jsonSignature(after.value);
     });
-    return { request, status: 'candidate', preview: parsed.data, generated_ids: generated, affected_ids: affected, prepared_from_revision: state.head.revision.number, issues: [], warnings };
+    return { request, status: 'candidate', preview: parsed.data, generated_ids: generated, affected_ids: affected, prepared_from_revision: state.head.revision.number, issues: [], warnings,...(transientWitnesses.length?{transient_takes:transientWitnesses}:{}) };
   } catch (error) {
     if (error instanceof VersioningError || error instanceof TimelineError || error instanceof ShotEditError)
       return fail('rejected', [{ code: error.code, where: error.where, message: error.message }]);

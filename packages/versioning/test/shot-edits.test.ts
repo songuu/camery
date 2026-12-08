@@ -108,7 +108,7 @@ describe('atomic shot split remapping', () => {
     const result = applyShotEdit(pkg, splitOp(pkg), context());
     const takes = result.shot_takes.filter(t => [id('part-0'), id('part-1')].includes(t.shot_id));
     expect(takes.map(t => [t.source_in, t.source_out, t.timeline_offset])).toEqual([[0.5, 2.5, 0], [2.5, 6.5, 0]]);
-    expect(takes.every(t => t.id !== oldTake.id && t.version === 1 && t.media_asset_id.id === id('video'))).toBe(true);
+    expect(takes.every(t => t.id !== oldTake.id && t.version === 1 && t.media_asset_id?.id === id('video'))).toBe(true);
     expect(result.shot_takes.filter(t => t.shot_id !== id('part-0') && t.shot_id !== id('part-1'))).toEqual(pkg.shot_takes.filter(t => t.shot_id !== id('sh_2')));
     expect(validatePackage(result, { stage: 'delivery' }).valid).toBe(true);
   });
@@ -116,6 +116,7 @@ describe('atomic shot split remapping', () => {
   it('preserves candidate take identity when it does not cross a cut, and supports explicit speed', () => {
     const pkg = mutate(makeProductionPackage(), p => {
       const take = p.shot_takes.find(t => t.shot_id === id('sh_2'))!;
+      if (take.media_asset_id === null) throw new Error('expected concrete take');
       take.source_out = 9.5;
       take.playback_rate = { numerator: 3, denominator: 2 };
       p.shot_takes.push({ ...take, id: id('candidate'), source_out: 2, status: 'candidate' });

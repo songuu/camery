@@ -1,0 +1,25 @@
+import {z} from 'zod';
+import {StableId,DialogueLine} from './schema';
+import {IntakeIdSchema} from './trend-intake.js';
+import {LineCommentAnchorSchema,LineCommentSchema,LineCommentEventSchema} from './line-comments';
+
+const positive=z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),count=z.number().int().min(0).max(500),time=z.iso.datetime({precision:3}),cursor=z.string().min(1).max(4096);
+const limit=z.union([z.number(),z.string().regex(/^[1-9][0-9]?$(?![\s\S])/).transform(Number)]).pipe(positive.max(50));
+export const LineCommentCapabilitiesSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,enabled:z.boolean(),canWrite:z.boolean(),reason:z.enum(['not_configured','writes_disabled','role_read_only']).nullable()});
+export const LineCommentSourceQuerySchema=z.strictObject({nativeProjectId:StableId,packageId:StableId,episodeId:StableId,sceneId:StableId,beatId:StableId,lineId:StableId,lineVersion:positive,speakerId:StableId,kind:DialogueLine.shape.kind,expectedSnapshotRevision:positive,expectedWriteVersion:positive});
+export type LineCommentSourceQuery=z.infer<typeof LineCommentSourceQuerySchema>;
+export const LineCommentSourceSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,projectId:StableId,packageId:StableId,snapshotRevision:positive,writeVersion:positive,episodeId:StableId,sceneId:StableId,line:DialogueLine,sourceStatus:z.literal('native_at_read'),readOnly:z.literal(true)});
+export type LineCommentSource=z.infer<typeof LineCommentSourceSchema>;
+export const LineCommentHistoryQuerySchema=z.strictObject({threadId:IntakeIdSchema,expectedThreadRevision:positive,expectedSnapshotRevision:positive,expectedWriteVersion:positive});
+export type LineCommentHistoryQuery=z.infer<typeof LineCommentHistoryQuerySchema>;
+export const LineCommentHistorySchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,threadId:IntakeIdSchema,threadRevision:positive,anchor:LineCommentAnchorSchema,projectId:StableId,snapshotRevision:positive,writeVersion:positive,recordedSnapshotRevision:positive,changeId:StableId.nullable(),line:DialogueLine,sourceStatus:z.literal('historical_line_at_read'),ancestryProof:z.literal('not_loaded'),readOnly:z.literal(true)}).refine(value=>value.projectId===value.anchor.projectId&&value.line.id===value.anchor.lineId&&value.line.version===value.anchor.lineVersion&&value.line.beat_id===value.anchor.beatId&&value.line.speaker_id===value.anchor.speakerId&&value.line.kind===value.anchor.kind&&value.recordedSnapshotRevision<=value.anchor.snapshotRevision&&value.anchor.snapshotRevision<=value.snapshotRevision&&value.anchor.end<=value.line.text.length&&value.line.text.slice(value.anchor.start,value.anchor.end)===value.anchor.quote);
+export type LineCommentHistory=z.infer<typeof LineCommentHistorySchema>;
+export const LineCommentThreadHeaderSchema=z.strictObject({threadId:IntakeIdSchema,anchor:LineCommentAnchorSchema,revision:positive,status:z.enum(['open','resolved']),createdAt:time,updatedAt:time.nullable(),commentCount:count.min(1),eventCount:count,sourceState:z.enum(['current','changed','deleted']),currentLineVersion:positive.nullable(),currentSnapshotRevision:positive,currentWriteVersion:positive});
+export const LineCommentThreadListQuerySchema=z.strictObject({lineId:StableId.optional(),status:z.enum(['open','resolved']).optional(),cursor:cursor.optional(),limit:limit.optional()});
+export type LineCommentThreadListQuery=z.infer<typeof LineCommentThreadListQuerySchema>;
+export const LineCommentThreadPageSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,items:z.array(LineCommentThreadHeaderSchema).max(50),nextCursor:cursor.nullable()});
+export const LineCommentThreadDetailSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,thread:LineCommentThreadHeaderSchema});
+export const LineCommentMessagesQuerySchema=z.strictObject({section:z.enum(['comments','events']),expectedThreadRevision:z.union([z.number(),z.string().regex(/^[1-9][0-9]*$(?![\s\S])/).transform(Number)]).pipe(positive),cursor:cursor.optional(),limit:limit.optional()});
+export type LineCommentMessagesQuery=z.infer<typeof LineCommentMessagesQuerySchema>;
+export const LineCommentMessagesPageSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,threadId:IntakeIdSchema,threadRevision:positive,section:z.enum(['comments','events']),total:count,comments:z.array(LineCommentSchema).max(50),events:z.array(LineCommentEventSchema).max(50),nextCursor:cursor.nullable()}).refine(value=>value.section==='comments'?value.events.length===0:value.comments.length===0,{message:'Only the requested thread section may contain rows'});
+export type LineCommentMessagesPage=z.infer<typeof LineCommentMessagesPageSchema>;

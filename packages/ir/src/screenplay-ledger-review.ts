@@ -1,0 +1,30 @@
+import {z} from 'zod';
+import {IntakeIdSchema} from './trend-intake';
+import {ScreenplayLedgerPrepareCommandSchema} from './screenplay-ledger';
+import {SharedCandidateValueReferenceSchema} from './shared-candidates';
+export const SCREENPLAY_LEDGER_REVIEW_COMMAND_BYTES=8388608;
+export const SCREENPLAY_LEDGER_REVIEW_VALUE_REQUEST_BYTES=SCREENPLAY_LEDGER_REVIEW_COMMAND_BYTES+32768;
+const hash=z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/),count=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),stable=z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$(?![\s\S])/),cursor=z.string().min(1).max(4096),text=(max:number)=>z.string().min(1).max(max).refine(value=>value.trim().length>0&&value.isWellFormed()&&!value.includes('\0'));
+export const ScreenplayLedgerReviewSourceSchema=z.strictObject({source:ScreenplayLedgerPrepareCommandSchema});
+export type ScreenplayLedgerReviewSource=z.infer<typeof ScreenplayLedgerReviewSourceSchema>;
+export const ScreenplayLedgerReviewCapabilitiesSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,enabled:z.boolean(),canReview:z.boolean()});
+const identity={contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,candidateId:IntakeIdSchema,scriptCandidateId:stable,nativeProjectId:stable,episodeId:stable,preparationDigest:hash,candidateDigest:hash,draftDigest:hash};
+export const ScreenplayLedgerReviewContextSchema=z.strictObject({...identity,contextDigest:hash,baseCurrentness:z.enum(['current','changed']),priorReview:z.strictObject({status:z.enum(['reviewed','rejected']),actorId:IntakeIdSchema,at:z.iso.datetime({precision:3}),digest:hash}).nullable(),canReview:z.boolean(),reason:z.enum(['available','writes_disabled','writer_not_configured','role_read_only','source_changed','already_reviewed','unresolved_errors','too_many_warnings']),issueCount:count.max(4096),errorCount:count.max(4096),warningCount:count.max(4096),requiredWaiverCount:count.max(4096),sections:z.strictObject({draft:SharedCandidateValueReferenceSchema,ledger:SharedCandidateValueReferenceSchema,issues:SharedCandidateValueReferenceSchema,review:SharedCandidateValueReferenceSchema.nullable()}),nativeAdoptionProof:z.literal('not_loaded'),humanHandoffConfirmed:z.literal(false)}).refine(value=>value.canReview===(value.reason==='available')&&value.errorCount+value.warningCount===value.issueCount&&value.requiredWaiverCount<=value.warningCount&&(!value.canReview||value.errorCount===0&&value.requiredWaiverCount<=2048&&value.priorReview===null&&value.baseCurrentness==='current'));
+export type ScreenplayLedgerReviewContext=z.infer<typeof ScreenplayLedgerReviewContextSchema>;
+export const ScreenplayLedgerReviewIssuesQuerySchema=ScreenplayLedgerReviewSourceSchema.extend({expectedContextDigest:hash,cursor:cursor.optional(),limit:count.min(1).max(50).optional()});
+export type ScreenplayLedgerReviewIssuesQuery=z.infer<typeof ScreenplayLedgerReviewIssuesQuerySchema>;
+export const ScreenplayLedgerReviewIssueSchema=z.strictObject({index:count,code:text(128),severity:z.enum(['error','warning']),path:text(2048),eventId:z.string().max(64).nullable(),message:text(1000)});
+export const ScreenplayLedgerReviewIssuesPageSchema=z.strictObject({contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,candidateId:IntakeIdSchema,contextDigest:hash,total:count.max(4096),items:z.array(ScreenplayLedgerReviewIssueSchema).max(50),nextCursor:cursor.nullable()});
+export type ScreenplayLedgerReviewIssuesPage=z.infer<typeof ScreenplayLedgerReviewIssuesPageSchema>;
+const waiver=z.strictObject({code:text(128),path:text(2048),reason:text(1000)});
+/** Only warning reasons are editable. The server uses the original script-derived draft. Array order is part of the native request. */
+export const ScreenplayLedgerReviewCommandSchema=z.strictObject({source:ScreenplayLedgerPrepareCommandSchema,expectedPreparationDigest:hash,candidateDigest:hash,waivers:z.array(waiver).max(2048)}).refine(value=>new Set(value.waivers.map(row=>JSON.stringify([row.code,row.path]))).size===value.waivers.length);
+export type ScreenplayLedgerReviewCommand=z.infer<typeof ScreenplayLedgerReviewCommandSchema>;
+export const ScreenplayLedgerReviewValueQuerySchema=ScreenplayLedgerReviewSourceSchema.extend({expectedContextDigest:hash,section:z.enum(['draft','ledger','issues','review']),expectedDigest:hash,cursor:cursor.optional(),limit:count.min(256).max(262144).optional()});
+export type ScreenplayLedgerReviewValueQuery=z.infer<typeof ScreenplayLedgerReviewValueQuerySchema>;
+export const ScreenplayLedgerReviewRecordValueQuerySchema=z.strictObject({command:ScreenplayLedgerReviewCommandSchema,expectedReviewDigest:hash,expectedDigest:hash,cursor:cursor.optional(),limit:count.min(256).max(262144).optional()});
+export type ScreenplayLedgerReviewRecordValueQuery=z.infer<typeof ScreenplayLedgerReviewRecordValueQuerySchema>;
+export const ScreenplayLedgerReviewValuePageSchema=z.strictObject({contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,candidateId:IntakeIdSchema,ownerDigest:hash,section:z.enum(['draft','ledger','issues','review']),digest:hash,total:count.min(1).max(67108864),offset:count,data:z.string().min(1).max(349526).regex(/^[A-Za-z0-9_-]+$(?![\s\S])/),nextCursor:cursor.nullable()});
+/** decisionDigest hashes this complete wire command; record.digest describes the full original stored review JSON. */
+export const ScreenplayLedgerReviewReceiptSchema=z.strictObject({...identity,reviewDigest:hash,outputDigest:hash,decisionDigest:hash,actorId:IntakeIdSchema,at:z.iso.datetime({precision:3}),waiverCount:count.max(2048),issueCount:count.max(4096),baseCurrentness:z.enum(['current','changed']),record:SharedCandidateValueReferenceSchema,sourceStatus:z.literal('historical_integrity'),nativeAdoptionProof:z.literal('not_loaded'),humanHandoffConfirmed:z.literal(false)});
+export type ScreenplayLedgerReviewReceipt=z.infer<typeof ScreenplayLedgerReviewReceiptSchema>;

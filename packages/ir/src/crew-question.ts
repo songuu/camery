@@ -1,0 +1,20 @@
+import {z} from 'zod';
+import {CrewIdSchema,CrewTaskStatusSchema} from './crew';
+import {IntakeIdSchema} from './trend-intake';
+import {SharedCandidateValueReferenceSchema} from './shared-candidates';
+
+export const CREW_QUESTION_RECORD_BYTES=2_097_152;
+const hash=z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/),count=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),cursor=z.string().min(1).max(4096);
+const pin=z.strictObject({id:z.string().regex(/^[a-z][a-z0-9.-]{0,79}$(?![\s\S])/),version:z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/),digest:hash});
+export const CrewQuestionAnswerValueSchema=z.strictObject({actorId:CrewIdSchema,value:z.json()});
+export const CrewQuestionRecordValueSchema=z.strictObject({version:z.literal(1),questionId:CrewIdSchema,taskId:CrewIdSchema,scope:z.strictObject({tenantId:CrewIdSchema,projectId:CrewIdSchema}),objectIds:z.array(CrewIdSchema).max(1000),prompt:z.string().min(1).max(8000),choices:z.array(z.string().min(1).max(8000)).max(16),status:z.enum(['open','answered']),questionDigest:hash,answer:CrewQuestionAnswerValueSchema.optional()}).refine(value=>(value.status==='answered')===(value.answer!==undefined));
+export const CrewQuestionRecordCapabilitiesSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,enabled:z.boolean(),readOnly:z.literal(true)});
+export const CrewQuestionRecordQuerySchema=z.strictObject({taskId:CrewIdSchema,questionId:CrewIdSchema,expectedQuestionDigest:hash});
+export type CrewQuestionRecordQuery=z.infer<typeof CrewQuestionRecordQuerySchema>;
+const scope={contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,subjectId:IntakeIdSchema,taskId:CrewIdSchema,questionId:CrewIdSchema,questionDigest:hash,recordDigest:hash};
+export const CrewQuestionRecordHeaderSchema=z.strictObject({...scope,sourceStatus:z.literal('stored_question'),status:z.enum(['open','answered']),capturedDelivery:z.enum(['none','pending','delivered']),task:z.strictObject({treeId:CrewIdSchema,agent:pin,status:CrewTaskStatusSchema,durableTaskId:CrewIdSchema.nullable()}),promptExcerpt:z.string().max(2000),promptTruncated:z.boolean(),choiceCount:count.max(16),objectCount:count.max(1000),record:SharedCandidateValueReferenceSchema,answer:z.strictObject({actorId:CrewIdSchema,record:SharedCandidateValueReferenceSchema}).nullable()}).refine(value=>(value.status==='answered')===(value.answer!==null)&&value.record.digest===value.recordDigest);
+export type CrewQuestionRecordHeader=z.infer<typeof CrewQuestionRecordHeaderSchema>;
+export const CrewQuestionRecordValueQuerySchema=CrewQuestionRecordQuerySchema.extend({expectedRecordDigest:hash,section:z.enum(['record','answer']),expectedDigest:hash,cursor:cursor.optional(),limit:count.min(256).max(262144).optional()});
+export type CrewQuestionRecordValueQuery=z.infer<typeof CrewQuestionRecordValueQuerySchema>;
+export const CrewQuestionRecordValuePageSchema=z.strictObject({...scope,section:z.enum(['record','answer']),digest:hash,total:count.min(1).max(CREW_QUESTION_RECORD_BYTES),offset:count,data:z.string().min(1).max(349526).regex(/^[A-Za-z0-9_-]+$(?![\s\S])/),nextCursor:cursor.nullable()});
+export type CrewQuestionRecordValuePage=z.infer<typeof CrewQuestionRecordValuePageSchema>;

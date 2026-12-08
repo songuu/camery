@@ -1,0 +1,28 @@
+import {z} from 'zod';
+import {IntakeIdSchema} from './trend-intake';
+import {ScreenplayLedgerPrepareCommandSchema} from './screenplay-ledger';
+import {WorkbenchExpectationSchema} from './workbench';
+import {CandidateReceiptSchema,CandidateReceiptQuerySchema} from './candidate-receipts';
+import {SharedCandidateValueReferenceSchema} from './shared-candidates';
+const stable=z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$(?![\s\S])/),hash=z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/),count=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+export const LedgerNativePrepareCommandSchema=WorkbenchExpectationSchema.extend({applicationId:IntakeIdSchema,source:ScreenplayLedgerPrepareCommandSchema,preparationDigest:hash,candidateDigest:hash,reviewDigest:hash});
+export type LedgerNativePrepareCommand=z.infer<typeof LedgerNativePrepareCommandSchema>;
+export const LedgerNativeDecisionCommandSchema=WorkbenchExpectationSchema.extend({requestId:IntakeIdSchema,candidateId:stable,action:z.enum(['adopt','reject']),reason:z.string().min(1).max(500).refine(value=>value.trim().length>0&&value.isWellFormed()&&!value.includes('\0')).nullable()}).refine(value=>value.action==='adopt'?value.reason===null:value.reason!==null);
+export type LedgerNativeDecisionCommand=z.infer<typeof LedgerNativeDecisionCommandSchema>;
+/** A dedicated continuity source never becomes a generic manually adoptable candidate. */
+export const LedgerNativeCandidateSchema=z.strictObject({contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,applicationId:IntakeIdSchema,candidateId:stable,sourceCandidateId:IntakeIdSchema,scriptCandidateId:stable,nativeProjectId:stable,episodeId:stable,authorId:stable,authorKey:IntakeIdSchema,status:z.enum(['candidate','adopted','rejected','conflicted','unchanged']),baseRevision:count.min(1),snapshotRevision:count.min(1),writeVersion:count.min(1),snapshot:z.strictObject({id:stable,version:count.min(1)}),requestDigest:hash,bindingDigest:hash,request:SharedCandidateValueReferenceSchema,snapshotRecord:SharedCandidateValueReferenceSchema,canAdopt:z.boolean(),canReject:z.boolean(),preparation:CandidateReceiptSchema}).refine(value=>value.preparation.projectKey===value.projectKey&&value.preparation.candidateId===value.candidateId&&value.preparation.requestId===value.applicationId&&value.preparation.kind==='preparation'&&(!(value.canAdopt||value.canReject)||value.status==='candidate'));
+export type LedgerNativeCandidate=z.infer<typeof LedgerNativeCandidateSchema>;
+export const LedgerNativeCapabilitiesSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,enabled:z.boolean(),canPrepare:z.boolean(),canDecide:z.boolean(),canReadNextConstraints:z.boolean().default(false)});
+export const LedgerNativeCandidateQuerySchema=z.strictObject({candidateId:stable});
+export const LedgerNativeReceiptQuerySchema=CandidateReceiptQuerySchema.extend({candidateId:stable});
+export type LedgerNativeReceiptQuery=z.infer<typeof LedgerNativeReceiptQuerySchema>;
+export const LedgerNativeDecisionReceiptSchema=z.strictObject({contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,actorKey:IntakeIdSchema,commandDigest:hash,receipt:CandidateReceiptSchema,sourceStatus:z.literal('historical_transaction')}).refine(value=>value.receipt.projectKey===value.projectKey&&value.receipt.kind==='decision');
+export type LedgerNativeDecisionReceipt=z.infer<typeof LedgerNativeDecisionReceiptSchema>;
+export const LedgerNativeProofSchema=z.strictObject({contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,candidateId:stable,nativeProjectId:stable,episodeId:stable,sourceCandidateId:IntakeIdSchema,proofDigest:hash,receiptDigest:hash,ledgerDigest:hash,bindingDigest:hash,reviewDigest:hash,snapshot:z.strictObject({id:stable,version:count.min(1)}),fromRevision:count.min(1),toRevision:count.min(1),actorId:stable,at:z.iso.datetime({precision:3}),record:SharedCandidateValueReferenceSchema,sourceStatus:z.literal('historical_native_proof'),currentness:z.literal('not_checked'),humanHandoffConfirmed:z.literal(false)}).refine(value=>value.toRevision===value.fromRevision+1);
+export type LedgerNativeProof=z.infer<typeof LedgerNativeProofSchema>;
+export const LedgerNativeProofValueQuerySchema=LedgerNativeCandidateQuerySchema.extend({expectedProofDigest:hash,expectedDigest:hash,cursor:z.string().min(1).max(4096).optional(),limit:count.min(256).max(262144).optional()});
+export type LedgerNativeProofValueQuery=z.infer<typeof LedgerNativeProofValueQuerySchema>;
+export const LedgerNativeProofValuePageSchema=z.strictObject({contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,candidateId:stable,proofDigest:hash,digest:hash,total:count.min(1).max(67108864),offset:count,data:z.string().min(1).max(349526).regex(/^[A-Za-z0-9_-]+$(?![\s\S])/),nextCursor:z.string().min(1).max(4096).nullable()});
+export const LedgerNativeCandidateValueQuerySchema=LedgerNativeCandidateQuerySchema.extend({expectedBindingDigest:hash,section:z.enum(['request','snapshot']),expectedDigest:hash,cursor:z.string().min(1).max(4096).optional(),limit:count.min(256).max(262144).optional()});
+export type LedgerNativeCandidateValueQuery=z.infer<typeof LedgerNativeCandidateValueQuerySchema>;
+export const LedgerNativeCandidateValuePageSchema=z.strictObject({contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,candidateId:stable,bindingDigest:hash,section:z.enum(['request','snapshot']),digest:hash,total:count.min(1).max(67108864),offset:count,data:z.string().min(1).max(349526).regex(/^[A-Za-z0-9_-]+$(?![\s\S])/),nextCursor:z.string().min(1).max(4096).nullable()});

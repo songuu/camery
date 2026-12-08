@@ -1,10 +1,11 @@
 import { ChangeSet, StableId, StoryboardPackage, validatePackage } from '@camery/ir';
 import { evaluate } from './evaluate';
+import {assertAnchorHistory} from './anchor-history.js';
 import { VersioningError } from './errors';
 import { synchronousGrant } from './grants';
 import { historicalIds, jsonSignature, nextVersion, objects } from './objects';
 import type { LocatedObject } from './objects';
-import type { AdoptOptions, AdoptionScope, ChangeResult, ChangeStatus, StoredChange, SubmitOptions, VersionIssue, VersionState } from './types';
+import type { AdoptOptions, AdoptionRecord, AdoptionScope, ChangeResult, ChangeStatus, ObjectRevision, StoredChange, SubmitOptions, VersionIssue, VersionState } from './types';
 
 function failure(state: VersionState, code: string, where: string, message: string): ChangeResult {
   return { state, status: 'rejected', issues: [{ code, where, message }], warnings: [] };
@@ -14,16 +15,27 @@ function result(state: VersionState, change: StoredChange): ChangeResult {
   return { state, status: change.status, issues: change.issues, warnings: change.warnings };
 }
 
-export function createVersionState(input: unknown): VersionState {
+function adoptedHead(input:unknown):StoryboardPackage{
   jsonSignature(input);
   const parsed = StoryboardPackage.safeParse(input);
   if (!parsed.success || !validatePackage(parsed.data).valid || parsed.data.revision.status !== 'adopted')
     throw new VersioningError('INVALID_HEAD', '/head', 'Baseline must be a valid adopted snapshot');
-  const head = structuredClone(parsed.data);
+  return structuredClone(parsed.data);
+}
+export function createVersionState(input: unknown): VersionState {
+  const head=adoptedHead(input);
+  assertAnchorHistory({head,changes:[],adoptions:[],revisions:[]},head);
   return {
     head, changes: [], adoptions: [],
     revisions: [...objects(head)].map(([id, row]) => ({ collection: row.collection, object_id: id, version: row.value.version, parent_version: null, snapshot_revision: head.revision.number, change_set_id: null, value: structuredClone(row.value) })),
   };
+}
+
+/** Restore owned immutable records before proving old source pins; a persisted head is not a standalone new baseline. */
+export function restoreVersionState(input:{head:unknown;changes:readonly StoredChange[];revisions:readonly ObjectRevision[];adoptions:readonly AdoptionRecord[]}):VersionState{
+  jsonSignature(input);
+  const state:VersionState={head:adoptedHead(input.head),changes:structuredClone([...input.changes]),revisions:structuredClone([...input.revisions]),adoptions:structuredClone([...input.adoptions])};
+  assertAnchorHistory(state,state.head);return state;
 }
 
 export function submitChangeSet(state: VersionState, input: unknown, options: SubmitOptions = {}): ChangeResult {
@@ -64,6 +76,15 @@ function authorized(state: VersionState, options: AdoptOptions): ChangeResult | 
 
 function location(row: LocatedObject, pkg: StoryboardPackage): { scene: string | undefined; episode: string | undefined } {
   const value = row.value;
+  if(row.collection==='rhythm_plans')return {scene:undefined,episode:(value['basedOn'] as {episode:{id:string}}).episode.id};
+  if(row.collection==='director_plans'||row.collection==='blocking_plans'){
+    const basis=value['basedOn'] as {scene:{id:string};episode:{id:string}};
+    return {scene:basis.scene.id,episode:pkg.scenes.find(scene=>scene.id===basis.scene.id)?.episode_id??basis.episode.id};
+  }
+  if(row.collection==='anchor_bindings'){
+    const binding=value['target'] as {id:string;version:number},target=objects(pkg).get(binding.id);
+    if(target&&target.value.version===binding.version&&(target.collection==='panels'||target.collection==='shots'))return location(target,pkg);
+  }
   let scene: string | undefined;
   let episode: string | undefined;
   if (row.collection === 'episodes') episode = value.id;
@@ -176,6 +197,7 @@ export function adoptChangeSet(state: VersionState, id: string, options: AdoptOp
   next.head.revision.status = 'adopted';
   const change = next.changes.find(c => c.request.id === id)!;
   change.status = 'adopted'; change.preview = structuredClone(next.head); change.issues = []; change.warnings = prepared.warnings; change.affected_ids = prepared.affected_ids;
+  if(prepared.transient_takes)change.transient_takes=structuredClone(prepared.transient_takes);else delete change.transient_takes;
   next.adoptions.push({ change_set_id: id, actor_id: options.actor.id, scope: structuredClone(options.scope), from_revision: state.head.revision.number, to_revision: next.head.revision.number, at: options.at });
   return result(next, change);
 }

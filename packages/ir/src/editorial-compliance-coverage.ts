@@ -1,0 +1,16 @@
+import {z} from 'zod';
+import {IntakeIdSchema as id} from './trend-intake';
+import {EditorialComplianceTargetSchema} from './editorial-compliance';
+import {ComplianceNativeSourceQuerySchema,ComplianceNativeSourceResultSchema} from './compliance-launch';
+const count=z.int().nonnegative().max(Number.MAX_SAFE_INTEGER),hash=z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/),cursor=z.string().min(1).max(4096);
+export const EditorialComplianceCoverageQuerySchema=z.strictObject({runId:id,expectedRunDigest:hash,expectedReportDigest:hash,cursor:cursor.optional(),limit:count.min(1).max(20).optional()});
+export type EditorialComplianceCoverageQuery=z.infer<typeof EditorialComplianceCoverageQuerySchema>;
+const review=z.strictObject({digest:hash,valueDigest:hash,byteLength:count.min(1),actorId:id,at:z.iso.datetime({precision:3}),total:count.max(65536),confirmed:count.max(65536),dismissed:count.max(65536),needsExpert:count.max(65536)}).refine(value=>value.confirmed+value.dismissed+value.needsExpert===value.total);
+export const EditorialComplianceCoverageItemSchema=z.strictObject({position:count.max(8192),target:EditorialComplianceTargetSchema,resultStatus:z.enum(['recorded','not_recorded']),resultDigest:hash.nullable(),findingCount:count.max(65536).nullable(),review:review.nullable()}).refine(value=>(value.target.kind==='literal'?value.position===0:value.position===value.target.index+1)&&(value.resultStatus==='not_recorded'?value.resultDigest===null&&value.findingCount===null&&value.review===null:value.resultDigest!==null&&value.findingCount!==null&&(!value.review||value.review.total===value.findingCount)));
+export type EditorialComplianceCoverageItem=z.infer<typeof EditorialComplianceCoverageItemSchema>;
+export const EditorialComplianceCoveragePageSchema=z.strictObject({contractVersion:z.literal(1),tenantId:id,projectKey:id,subjectId:id,kind:z.literal('compliance'),runId:id,runDigest:hash,reportDigest:hash,sourceDigest:hash,totalTargets:count.min(2).max(8193),start:count,end:count,items:z.array(EditorialComplianceCoverageItemSchema).max(20),nextCursor:cursor.nullable(),validity:z.literal('page_observation'),readOnly:z.literal(true),legalClearance:z.literal(false),advancesStage:z.literal(false)}).refine(value=>value.start<value.end&&value.end<=value.totalTargets&&value.end-value.start===value.items.length&&value.items.every((item,index)=>item.position===value.start+index)&&(value.end<value.totalTargets)===(value.nextCursor!==null));
+export type EditorialComplianceCoveragePage=z.infer<typeof EditorialComplianceCoveragePageSchema>;
+export const EditorialNativeComplianceCoverageQuerySchema=EditorialComplianceCoverageQuerySchema.extend(ComplianceNativeSourceQuerySchema.shape);
+export type EditorialNativeComplianceCoverageQuery=z.infer<typeof EditorialNativeComplianceCoverageQuerySchema>;
+export const EditorialNativeComplianceCoveragePageSchema=EditorialComplianceCoveragePageSchema.safeExtend({nativeReference:ComplianceNativeSourceResultSchema,nativeAdoption:z.literal('replayed_for_page'),sourceCurrentness:z.literal('current_at_page_read')}).refine(value=>value.nativeReference.tenantId===value.tenantId&&value.nativeReference.projectKey===value.projectKey&&value.nativeReference.subjectId===value.subjectId);
+export type EditorialNativeComplianceCoveragePage=z.infer<typeof EditorialNativeComplianceCoveragePageSchema>;

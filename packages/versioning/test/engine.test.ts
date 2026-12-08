@@ -35,7 +35,7 @@ describe('transactional candidate and adoption core', () => {
   it('is atomic when a later op is invalid', () => {
     const state = createVersionState(makePackage());
     const request = update();
-    request.ops.push({ op: 'remove', op_id: id('op_2'), collection: 'shots', target: id('missing') });
+    request.ops[request.ops.length] = { op: 'remove', op_id: id('op_2'), collection: 'shots', target: id('missing') };
     const result = submitChangeSet(state, request);
     expect(result.status).toBe('rejected');
     expect(result.state.head).toEqual(state.head);

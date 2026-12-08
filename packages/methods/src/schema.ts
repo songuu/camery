@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Json } from '@camery/model-modes';
 import { canonical, jsonCopy, MethodError } from './data.js';
+import {ShotCardContentSchema} from '@camery/ir/shot-cards';
 
 export interface OutputContract {
   type: 'object' | 'array' | 'string' | 'integer' | 'number' | 'boolean' | 'null' | ['string','null'];
@@ -67,7 +68,7 @@ export const Pack = z.strictObject({
   instructions: z.string().min(1).max(100_000),
   rules: z.array(z.strictObject({ id, kind: z.literal('chapter-coverage') })).max(100),
   examples: z.array(z.strictObject({ id, input: z.json(), output: z.json() })).max(100),
-  cards: z.array(z.strictObject({ id, title: z.string().min(1).max(200), text: z.string().min(1).max(10000) })).max(100),
+  cards: z.array(z.strictObject({ id, title: z.string().min(1).max(200), text: z.string().min(1).max(10000),shot:ShotCardContentSchema.optional() })).max(100),
   evals: z.array(z.json()).max(100),
 });
 export type MethodPack = z.infer<typeof Pack>;

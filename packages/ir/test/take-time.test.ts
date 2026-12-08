@@ -10,6 +10,7 @@ it.each([0.0000005, 0.0000000005, Number.MIN_VALUE])('rejects a leading take gap
 it.each([1.9999995, 2.0000005, 1.9999999995, 2.0000000005])('rejects an interior overlap or gap at %s seconds', offset => {
   const pkg = mutate(makeProductionPackage(), p => {
     const first = p.shot_takes[0]!;
+    if (first.media_asset_id === null) throw new Error('expected concrete take');
     first.source_out = 2.5;
     p.shot_takes.push({ ...first, id: id('take-boundary'), timeline_offset: offset });
   });
@@ -24,6 +25,7 @@ it('rejects a trailing half-microsecond coverage loss', () => {
 it('compares usable source boundaries as exact decimal declarations', () => {
   const pkg = mutate(makeProductionPackage(), p => {
     const first = p.shot_takes[0]!;
+    if (first.media_asset_id === null) throw new Error('expected concrete take');
     p.shot_takes = [{ ...first, source_in: 0, source_out: 0.1, status: 'candidate' }];
     p.segments[0]!.handles = { head: 0, tail: 0.2 };
     row(p.assets, 'video').measured_seconds = 0.3;
@@ -69,6 +71,7 @@ it('does not accept a near-total tiny-shot loss caused by underflow in rate conv
 it('accepts and reports only bounded source snapshot rounding at fractional playback rates', () => {
   const pkg = mutate(makeProductionPackage(), p => {
     const first = p.shot_takes[0]!;
+    if (first.media_asset_id === null) throw new Error('expected concrete take');
     first.playback_rate = { numerator: 1, denominator: 3 };
     first.source_out = 1.1666666666666667;
     p.shot_takes.push({ ...first, id: id('take-rounded'), source_in: first.source_out, source_out: 2.5, timeline_offset: 2 });
@@ -81,6 +84,7 @@ it('accepts and reports only bounded source snapshot rounding at fractional play
 it('retains valid fractional cuts at large source offsets without granting a general nanosecond tolerance', () => {
   const pkg = mutate(makeProductionPackage(), p => {
     const first = p.shot_takes[0]!;
+    if (first.media_asset_id === null) throw new Error('expected concrete take');
     first.playback_rate = { numerator: 1, denominator: 3 };
     first.source_in = 1e6; first.source_out = 1000000.6666666666;
     row(p.assets, 'video').measured_seconds = 1e7;

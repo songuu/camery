@@ -14,7 +14,7 @@ function required(snapshot:ContinuitySnapshot):Required[]{
   for(const {value} of l.characters){result.push({id:value.characterId,collection:'characters'});if(value.appearance)result.push({...value.appearance,collection:'appearances'});if(value.spot)result.push({...value.spot.location,collection:'locations'});result.push(...value.holding.map(ref=>({...ref,collection:'props'})));}
   for(const row of l.threads)if(row.payoffEpisodeId)result.push({id:row.payoffEpisodeId,collection:'episodes'});return result;
 }
-function objects(p:StoryboardPackageV08):Map<string,{collection:string;version:number}>{
+function objects(p:Omit<StoryboardPackageV08,'schema_version'|'shot_takes'>):Map<string,{collection:string;version:number}>{
   const result=new Map<string,{collection:string;version:number}>();for(const [collection,rows] of Object.entries(p))if(Array.isArray(rows))for(const row of rows)if(row&&typeof row==='object'&&'id'in row&&'version'in row)result.set(row.id,{collection,version:row.version});return result;
 }
 function orderedGroups<T extends {order_key:string}>(rows:readonly T[],key:(row:T)=>string):Map<string,T[]>{
@@ -22,11 +22,11 @@ function orderedGroups<T extends {order_key:string}>(rows:readonly T[],key:(row:
   for(const group of groups.values())group.sort((a,b)=>a.order_key<b.order_key?-1:a.order_key>b.order_key?1:0);return groups;
 }
 /** A stale pin remains readable history, but consumers must reject it before deriving new episode constraints. */
-export function continuityDependencyIssues(p:StoryboardPackageV08):readonly ContinuityDependencyIssue[]{
+export function continuityDependencyIssues(p:Omit<StoryboardPackageV08,'schema_version'|'shot_takes'>):readonly ContinuityDependencyIssue[]{
   const versions=objects(p);return p.continuity_snapshots.flatMap(snapshot=>snapshot.based_on.filter(ref=>versions.get(ref.id)?.version!==ref.version).map(ref=>({objectId:snapshot.id,referenceId:ref.id,expectedVersion:ref.version,actualVersion:versions.get(ref.id)?.version??null})));
 }
 /** Structural provenance and freshness only. Human authorization and full event replay belong to the adoption host. */
-export function validateContinuityGraph(p:StoryboardPackageV08):{errors:Issue[];warnings:Issue[]}{
+export function validateContinuityGraph(p:Omit<StoryboardPackageV08,'schema_version'|'shot_takes'>):{errors:Issue[];warnings:Issue[]}{
   if(p.continuity_snapshots.length===0)return {errors:[],warnings:[]};
   const errors:Issue[]=[],warnings:Issue[]=[],all=objects(p),episodes=p.episodes.toSorted((a,b)=>a.order_key<b.order_key?-1:a.order_key>b.order_key?1:0),episodeIndex=new Map(episodes.map((row,index)=>[row.id,index]));
   const scenes=new Map(p.scenes.map(row=>[row.id,row])),beats=new Map(p.beats.map(row=>[row.id,row])),lines=new Map(p.lines.map(row=>[row.id,row]));

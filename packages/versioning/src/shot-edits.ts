@@ -1,4 +1,6 @@
 import { Shot, StableId } from '@camery/ir';
+import {NativeShotSchema} from '@camery/ir/anchor-native-schema';
+import {isPlannedShotTake} from '@camery/ir/shot-take';
 import type { ChangeOp, ShotTake, StoryboardPackage } from '@camery/ir';
 import { add, compare, durationValue, mergeClips, rational, seconds, splitClip, subtract, toSeconds } from '@camery/timeline';
 import type { Rational } from '@camery/timeline';
@@ -43,6 +45,7 @@ function reservedIds(pkg: StoryboardPackage): Set<string> {
   walk(pkg);
   // Retired shot identities remain reserved even though no current row owns them.
   pkg.shot_lineage.forEach(entry => [...entry.from_ids, ...entry.to_ids].forEach(id => ids.add(id)));
+  if(pkg.schema_version==='0.9.0-draft')pkg.shot_take_lineage?.forEach(entry=>[...entry.from_ids,...entry.to_ids].forEach(id=>ids.add(id)));
   return ids;
 }
 
@@ -58,7 +61,7 @@ export function applyShotEdit(pkg: StoryboardPackage, op: ShotEdit, context: Con
   const first = targets[0]!;
   const draftRows = op.op === 'split' ? op.into : [op.into];
   const replacements = draftRows.map((row, index) => {
-    const parsed = Shot.safeParse({ ...structuredClone(row), version: 1 });
+    const parsed = (pkg.schema_version==='0.9.0-draft'?NativeShotSchema:Shot).safeParse({ ...structuredClone(row), version: 1 });
     if (!parsed.success) throw new ShotEditError('SHOT_SCHEMA', `/into/${index}`, parsed.error.message);
     return parsed.data;
   });
@@ -79,6 +82,7 @@ export function applyShotEdit(pkg: StoryboardPackage, op: ShotEdit, context: Con
   const sourceById = new Map(sourceSpans.map(span => [span.shot.id, span]));
   const total = sourceSpans.at(-1)!.end;
   const warnings: Warning[] = [];
+  const takeLineage:Array<{from_ids:string[];to_ids:string[];revision:number}>=[];
 
   const checkPrecision = (actual: Rational, expected: Rational, where: string): void => {
     let error = subtract(actual, expected);
@@ -146,7 +150,7 @@ export function applyShotEdit(pkg: StoryboardPackage, op: ShotEdit, context: Con
     if (old === undefined) return [structuredClone(take)];
     const rate = rational(BigInt(take.playback_rate.numerator), BigInt(take.playback_rate.denominator));
     const start = seconds(take.timeline_offset);
-    const end = add(start, divide(subtract(seconds(take.source_out), seconds(take.source_in)), rate));
+    const end = add(start, isPlannedShotTake(take)?seconds(take.planned_duration):divide(subtract(seconds(take.source_out), seconds(take.source_in)), rate));
     if (compare(start, ZERO) < 0 || compare(end, durationValue(old.shot.duration)) > 0 || compare(end, start) <= 0)
       throw new ShotEditError('TAKE_OUTSIDE_SHOT', `/shot_takes/${take.id}`, 'Cannot silently trim or discard a take extending outside its source shot');
     if (op.op === 'merge') {
@@ -156,9 +160,14 @@ export function applyShotEdit(pkg: StoryboardPackage, op: ShotEdit, context: Con
     }
     const overlaps = replacementSpans.map(span => ({ span, start: compare(start, span.start) > 0 ? start : span.start, end: compare(end, span.end) < 0 ? end : span.end }))
       .filter(overlap => compare(overlap.start, overlap.end) < 0);
-    return overlaps.map(overlap => {
+    const mappedTakes=overlaps.map(overlap => {
       const where = `/shot_takes/${take.id}`;
       validateVisibility(take, overlap.span.shot);
+      if(isPlannedShotTake(take)){
+        const planned:ShotTake={...structuredClone(take),id:overlaps.length>1?allocate(where+'/id'):take.id,version:overlaps.length>1?1:take.version,shot_id:overlap.span.shot.id,
+          planned_duration:numeric(subtract(overlap.end,overlap.start),where+'/planned_duration'),timeline_offset:numeric(subtract(overlap.start,overlap.span.start),where+'/timeline_offset')};
+        return planned;
+      }
       const sourceIn = add(seconds(take.source_in), multiply(subtract(overlap.start, start), rate));
       const sourceOut = add(seconds(take.source_in), multiply(subtract(overlap.end, start), rate));
       const mapped: ShotTake = {
@@ -171,6 +180,8 @@ export function applyShotEdit(pkg: StoryboardPackage, op: ShotEdit, context: Con
       checkPrecision(divide(subtract(seconds(mapped.source_out), seconds(mapped.source_in)), rate), subtract(overlap.end, overlap.start), where + '/duration');
       return mapped;
     });
+    if(pkg.schema_version==='0.9.0-draft'&&mappedTakes.length>1)takeLineage.push({from_ids:[take.id],to_ids:mappedTakes.map(row=>row.id),revision:pkg.revision.number+1});
+    return mappedTakes;
   };
   const result = structuredClone(pkg);
   const editedById = new Map(edited.map(shot => [shot.id, shot]));
@@ -187,7 +198,16 @@ export function applyShotEdit(pkg: StoryboardPackage, op: ShotEdit, context: Con
     if (cue.extent.kind === 'until') mapped.extent = { kind: 'until', anchor: remapAnchor(cue.extent.anchor, `/audio_cues/${cue.id}/extent/anchor`) };
     return mapped;
   });
-  result.shot_takes = pkg.shot_takes.flatMap(remapTake);
+  const remappedTakes=pkg.shot_takes.flatMap(remapTake);
+  if(result.schema_version==='0.9.0-draft'){
+    result.shot_takes=remappedTakes;
+    if(takeLineage.length)result.shot_take_lineage=[...(result.shot_take_lineage??[]),...takeLineage];
+  }else{
+    // Legacy readers still require concrete takes; no planning shape crosses a frozen schema boundary.
+    const concrete:Array<Exclude<ShotTake,{materialization:'planned'}>>=[];
+    for(const take of remappedTakes){if(isPlannedShotTake(take))throw new ShotEditError('TAKE_PLAN_SCHEMA','/shot_takes','Planning-only takes require the native schema');concrete.push(take);}
+    result.shot_takes=concrete;
+  }
   result.shot_lineage.push({ from_ids: [...targetIds], to_ids: replacements.map(shot => shot.id), revision: pkg.revision.number + 1 });
   warnings.forEach(warning => context.warn?.(warning));
   return result;

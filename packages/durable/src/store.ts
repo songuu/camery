@@ -1,10 +1,13 @@
 import { sql, type SQL } from 'drizzle-orm';
+import {createHash} from 'node:crypto';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { DurableError, type ClaimedTask, type DurableStore, type EnqueueTask, type Event, type Json, type Lease, type OpenStep, type ReconcileInput, type SignalInput, type Step, type StepSpec, type Task, type TaskKey } from './types.js';
 import { canonicalJson, validateActor, validateDuration, validateEnqueue, validateJson, validateKey, validateLease, validateName, validateReconcile, validateSignal, validateStep } from './validation.js';
+import type {RecordedTaskResume} from './types.js';
 
 type Tx = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
+type Executor = Pick<NodePgDatabase, 'execute'>;
 type TaskRow = {
   tenant_id: string; task_id: string; workflow: string; version: number; input: Json; max_attempts: number;
   failure_count: number; status: Task['status']; attempts: number; fence: number; owner: string | null;
@@ -26,7 +29,42 @@ async function event(tx: Tx, key: TaskKey, action: string, detail: Json = null):
 /** Every transition locks the task row before its journal, so cancellation and lease writes share one order. */
 export class PostgresDurableStore implements DurableStore {
   private readonly db: NodePgDatabase;
-  constructor(pool: Pool) { this.db = drizzle(pool); }
+  constructor(private readonly pool: Pool) { this.db = drizzle(pool); }
+
+  /** Host-only original replay. The guard uses this owned client under the task lock, including any shared-budget proof. */
+  async resumeRecordedTask(input:RecordedTaskResume,guard:(client:PoolClient)=>Promise<void>):Promise<{replayed:boolean;task:Task}>{
+    const digest=(value:unknown)=>createHash('sha256').update(canonicalJson(value)).digest('hex');
+    const value=validateJson(input) as unknown as RecordedTaskResume;validateKey(value);validateActor(value.actorId);validateName(value.workflow,'resume workflow');validateName(value.reason,'resume reason');
+    // Requeue consumes one fence; the next worker claim consumes another on the int32-backed column.
+    const proof=value.completedExternal;
+    const expectedStatus=value.expectedStatus??'failed';if(!['failed','succeeded'].includes(expectedStatus))throw new DurableError('INVALID_RESUME','Original replay status required');
+    if(!Number.isSafeInteger(value.version)||value.version<1||!Number.isSafeInteger(value.expectedFence)||value.expectedFence<0||value.expectedFence>=Number.MAX_SAFE_INTEGER||!proof||typeof guard!=='function'||![value.inputFingerprint,proof.fingerprint,proof.outputFingerprint].every(hash=>typeof hash==='string'&&/^[a-f0-9]{64}$(?![\s\S])/.test(hash)))throw new DurableError('INVALID_RESUME','Recorded replay requires complete original evidence');
+    validateName(proof.key,'completed external key');const requestDigest=digest(value),runGuard=guard;
+    let client:PoolClient;try{client=await this.pool.connect();}catch{throw new DurableError('RESUME_STORAGE_FAILED','Recorded replay connection unavailable');}
+    let broken=false,destroy=false,listening=false;const onError=()=>{broken=true;destroy=true;},healthy=()=>{if(broken)throw new DurableError('RESUME_STORAGE_FAILED','Recorded replay connection failed');};
+    try{
+      client.on('error',onError);listening=true;await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');await client.query('SET LOCAL search_path=pg_catalog');healthy();
+      const selected=await client.query<TaskRow>('SELECT * FROM camery_durable.tasks WHERE tenant_id=$1 AND task_id=$2 FOR UPDATE',[value.tenantId,value.taskId]);healthy();const row=selected.rows[0];
+      if(selected.rows.length!==1||!row||row.workflow!==value.workflow||row.version!==value.version||digest(row.input)!==value.inputFingerprint)throw new DurableError('RESUME_CONFLICT','Original task identity differs');
+      const prior=await client.query("SELECT 1 FROM camery_durable.events WHERE tenant_id=$1 AND task_id=$2 AND action='recorded_replay' AND detail->>'requestDigest'=$3 LIMIT 1",[value.tenantId,value.taskId,requestDigest]);healthy();
+      if(prior.rows.length){await client.query('COMMIT');healthy();return {replayed:true,task:toTask(row)};}
+      if(value.expectedFence>=2147483646)throw new DurableError('RESUME_CONFLICT','Original fencing counter cannot reserve replay and next claim');
+      if(row.status!==expectedStatus||row.owner!==null||row.lease_until!==null||row.fence!==value.expectedFence)throw new DurableError('RESUME_CONFLICT','Original replay task is no longer at this state and fence');
+      const uncertain=await client.query("SELECT 1 FROM camery_durable.steps WHERE tenant_id=$1 AND task_id=$2 AND kind='external' AND status IN ('running','unknown') LIMIT 1",[value.tenantId,value.taskId]);healthy();
+      if(uncertain.rows.length)throw new DurableError('RESUME_UNCERTAIN','Unknown external work requires reconciliation first');
+      const completed=await client.query<{kind:string;status:string;fingerprint:string;output:Json}>('SELECT kind,status,fingerprint,output FROM camery_durable.steps WHERE tenant_id=$1 AND task_id=$2 AND step_key=$3',[value.tenantId,value.taskId,proof.key]);healthy();const step=completed.rows[0];
+      if(completed.rows.length!==1||!step||step.kind!=='external'||step.status!=='completed'||step.fingerprint!==proof.fingerprint||digest(step.output)!==proof.outputFingerprint)throw new DurableError('RESUME_CONFLICT','Completed original effect evidence differs');
+      await runGuard(client);healthy();
+      const updated=await client.query<TaskRow>("UPDATE camery_durable.tasks SET status='queued',failure_count=0,fence=fence+1,available_at=clock_timestamp(),error=NULL,output='null'::jsonb,updated_at=clock_timestamp() WHERE tenant_id=$1 AND task_id=$2 AND status=$4 AND fence=$3 RETURNING *",[value.tenantId,value.taskId,value.expectedFence,expectedStatus]);healthy();
+      if(updated.rows.length!==1)throw new DurableError('RESUME_CONFLICT','Original replay transition was not confirmed');
+      await client.query("INSERT INTO camery_durable.events(tenant_id,task_id,action,detail) VALUES($1,$2,'recorded_replay',$3::jsonb)",[value.tenantId,value.taskId,canonicalJson({requestDigest,actorId:value.actorId,reason:value.reason,fromFence:value.expectedFence,completedExternal:proof})]);healthy();await client.query('COMMIT');healthy();return {replayed:false,task:toTask(updated.rows[0]!)};
+    }catch(error){if(!listening)destroy=true;try{await client.query('ROLLBACK');}catch{destroy=true;throw new DurableError('RESUME_STORAGE_FAILED','Recorded replay rollback failed');}healthy();if(error instanceof DurableError)throw error;throw new DurableError('RESUME_STORAGE_FAILED','Recorded replay storage failed');}
+    finally{
+      let failed=false;try{if(listening)client.off('error',onError);}catch{destroy=true;failed=true;}try{client.release(destroy||broken);}catch{failed=true;}
+      // oxlint-disable-next-line eslint/no-unsafe-finally -- Both cleanup steps finish before reporting a redacted, possibly uncertain commit acknowledgement.
+      if(failed)throw new DurableError('RESUME_STORAGE_FAILED','Recorded replay release failed');
+    }
+  }
 
   private async locked<T>(key: TaskKey, operation: (tx: Tx, row: TaskRow) => Promise<T>): Promise<T> {
     return this.db.transaction(async tx => {
@@ -42,9 +80,19 @@ export class PostgresDurableStore implements DurableStore {
       throw new DurableError('LEASE_LOST', `Task ${lease.taskId} lease is no longer live for fence ${lease.fence}`);
     }
   }
-  async enqueue(input: EnqueueTask): Promise<Task> {
+  private captureEnqueue(input: EnqueueTask): Readonly<EnqueueTask> {
     validateEnqueue(input);
-    return this.db.transaction(async tx => {
+    return Object.freeze({tenantId:input.tenantId,taskId:input.taskId,workflow:input.workflow,version:input.version,input:validateJson(input.input),maxAttempts:input.maxAttempts,availableAt:new Date(input.availableAt.getTime())});
+  }
+  async enqueue(input: EnqueueTask): Promise<Task> {
+    const captured=this.captureEnqueue(input);
+    return this.db.transaction(tx=>this.enqueueUsing(tx,captured));
+  }
+  /** Trusted host composition only. The caller owns the transaction and must commit task, allocation and source journal together. */
+  async enqueueInTransaction(client:PoolClient,input:EnqueueTask):Promise<Task>{
+    return this.enqueueUsing(drizzle(client),this.captureEnqueue(input));
+  }
+  private async enqueueUsing(tx:Executor,input:Readonly<EnqueueTask>):Promise<Task>{
       await tx.execute(sql`INSERT INTO camery_durable.tasks(tenant_id,task_id,workflow,version,input,max_attempts,status,available_at,enqueue_at)
         VALUES (${input.tenantId},${input.taskId},${input.workflow},${input.version},${json(input.input)},${input.maxAttempts},'queued',${input.availableAt},${input.availableAt}) ON CONFLICT DO NOTHING`);
       const result = await tx.execute<TaskRow>(sql`SELECT * FROM camery_durable.tasks WHERE ${where(input)} FOR UPDATE`);
@@ -57,7 +105,6 @@ export class PostgresDurableStore implements DurableStore {
         SELECT ${input.tenantId},${input.taskId},'enqueued','null'::jsonb
         WHERE NOT EXISTS (SELECT 1 FROM camery_durable.events WHERE ${where(input)} AND action='enqueued')`);
       return toTask(row);
-    });
   }
   async get(key: TaskKey): Promise<Task | null> {
     validateKey(key);
@@ -206,6 +253,16 @@ export class PostgresDurableStore implements DurableStore {
       await tx.execute(sql`UPDATE camery_durable.tasks SET status=${status},failure_count=${failures},owner=NULL,lease_until=NULL,available_at=CASE WHEN ${status}='queued' THEN clock_timestamp()+${retryDelayMs}*interval '1 millisecond' ELSE NULL END,error=${error},updated_at=clock_timestamp() WHERE ${where(lease)}`);
       await event(tx, lease, status === 'queued' ? 'retry_scheduled' : 'failed', { failures });
     });
+  }
+  /** Trusted host, caller-owned transaction. Guard must prove no provider effect under its original business row lock. */
+  async cancelUnsentInTransaction(client:PoolClient,input:TaskKey&{actorId:string;expectedFence:number},guard:(task:Task,external:Step[])=>Promise<{key:string;output:Json}|null>):Promise<Task>{
+    validateKey(input);validateActor(input.actorId);if(!Number.isSafeInteger(input.expectedFence)||input.expectedFence<0||typeof guard!=='function')throw new DurableError('INVALID_INPUT','Original cancellation evidence required');
+    const selected=await client.query<TaskRow>('SELECT * FROM camery_durable.tasks WHERE tenant_id=$1 AND task_id=$2 FOR UPDATE',[input.tenantId,input.taskId]),row=selected.rows[0];if(selected.rows.length!==1||!row||row.fence!==input.expectedFence||['succeeded','failed','cancelled'].includes(row.status))throw new DurableError('CANCEL_CONFLICT','Original active task changed');
+    const external=await client.query<StepRow>("SELECT * FROM camery_durable.steps WHERE tenant_id=$1 AND task_id=$2 AND kind='external' ORDER BY position LIMIT 2",[input.tenantId,input.taskId]);if(external.rows.length>1)throw new DurableError('CANCEL_UNCERTAIN','Cancellation cannot infer multiple effects');const proof=await guard(toTask(row),external.rows.map(toStep));
+    if(external.rows.length){const step=external.rows[0]!;if(!proof||proof.key!==step.step_key||step.kind!=='external'||!['running','unknown','failed'].includes(step.status))throw new DurableError('CANCEL_UNCERTAIN','Original effect has no confirmed unsent proof');const output=validateJson(proof.output);await client.query("UPDATE camery_durable.steps SET status='completed',output=$4::jsonb,error=NULL,updated_at=clock_timestamp() WHERE tenant_id=$1 AND task_id=$2 AND step_key=$3",[input.tenantId,input.taskId,proof.key,canonicalJson(output)]);}else if(proof)throw new DurableError('CANCEL_CONFLICT','Unsent proof has no original external step');
+    await client.query("UPDATE camery_durable.steps SET status='failed',error='Cancelled before provider submission',updated_at=clock_timestamp() WHERE tenant_id=$1 AND task_id=$2 AND kind<>'external' AND status IN ('running','waiting')",[input.tenantId,input.taskId]);
+    const updated=await client.query<TaskRow>("UPDATE camery_durable.tasks SET status='cancelled',owner=NULL,lease_until=NULL,available_at=NULL,error='Cancelled before provider submission',updated_at=clock_timestamp() WHERE tenant_id=$1 AND task_id=$2 RETURNING *",[input.tenantId,input.taskId]);if(updated.rows.length!==1)throw new DurableError('CANCEL_CONFLICT','Original cancellation acknowledgement missing');
+    await client.query("INSERT INTO camery_durable.events(tenant_id,task_id,action,detail) VALUES($1,$2,'cancelled',$3::jsonb)",[input.tenantId,input.taskId,canonicalJson({actorId:input.actorId,confirmedBeforeSend:true,externalStep:proof?.key??null})]);return toTask(updated.rows[0]!);
   }
   async cancel(key: TaskKey, actorId: string): Promise<void> {
     validateKey(key); validateActor(actorId);

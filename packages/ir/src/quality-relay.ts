@@ -1,0 +1,14 @@
+import {z} from 'zod';
+import {IntakeIdSchema as id} from './trend-intake';
+const hash=z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/),cursor=z.string().min(1).max(4096),item=z.strictObject({outboxId:id,outboxDigest:hash,payloadDigest:hash});
+export const QualityRelayContextQuerySchema=z.strictObject({runId:id});
+export const QualityRelayContextSchema=z.strictObject({contractVersion:z.literal(1),tenantId:id,projectKey:id,runId:id,runDigest:hash,stateDigest:hash.optional(),authorId:id,taskId:id,canRelay:z.boolean(),canEnsureReviewTask:z.boolean().default(false),reason:z.enum(['available','not_author','role_read_only','writes_disabled','writer_missing']),readOnly:z.literal(true),currentness:z.literal('not_checked')});
+export const QualityRelayPageQuerySchema=z.strictObject({runId:id,expectedRunDigest:hash,pendingOnly:z.boolean().default(false),cursor:cursor.optional()});
+export type QualityRelayPageQuery=z.infer<typeof QualityRelayPageQuerySchema>;
+export const QualityRelayPageSchema=z.strictObject({contractVersion:z.literal(1),tenantId:id,projectKey:id,subjectId:id,runId:id,runDigest:hash,authorId:id,taskId:id,pendingOnly:z.boolean(),items:z.array(item.extend({payloadId:id,kind:z.enum(['issue','question']),cycle:z.union([z.literal(1),z.literal(2)]),sourceDigest:hash,preview:z.string().max(500),previewTruncated:z.boolean(),delivery:z.enum(['pending','recorded_ack']),sharedStatus:z.literal('not_loaded')})).max(20),nextCursor:cursor.nullable(),readOnly:z.literal(true)});
+export const QualityRelayCommandSchema=z.strictObject({runId:id,expectedRunDigest:hash,items:z.array(item).min(1).max(20)}).refine(value=>value.items.every((row,index)=>index===0||row.outboxId>value.items[index-1]!.outboxId));
+export type QualityRelayCommand=z.infer<typeof QualityRelayCommandSchema>;
+export const QualityRelayReceiptSchema=z.strictObject({contractVersion:z.literal(1),tenantId:id,projectKey:id,subjectId:id,runId:id,runDigest:hash,authorId:id,taskId:id,commandDigest:hash,items:z.array(item.extend({payloadId:id,kind:z.enum(['issue','question'])})).min(1).max(20),sourceStatus:z.literal('historical_shared_acknowledgements'),deliveryTime:z.literal('not_recorded'),taskContinuation:z.literal('not_loaded'),humanReview:z.literal('not_loaded')});
+export const QualityReviewTaskCommandSchema=z.strictObject({runId:id,expectedRunDigest:hash,expectedStateDigest:hash});
+export type QualityReviewTaskCommand=z.infer<typeof QualityReviewTaskCommandSchema>;
+export const QualityReviewTaskReceiptSchema=z.strictObject({contractVersion:z.literal(1),tenantId:id,projectKey:id,subjectId:id,runId:id,runDigest:hash,authorId:id,taskId:id,commandDigest:hash,sourceStatus:z.literal('actual_review_task'),stateBinding:z.literal('creation_precondition_only'),taskContinuation:z.literal('not_loaded'),humanReview:z.literal('not_loaded')});

@@ -3,7 +3,7 @@ import type {AdaptationPlan,OutlineOrigin} from './outline-schema';
 import type {StoryboardPackageV07} from './schema';
 import type {Issue} from './legacy/v05-validate';
 type Ref={id:string;version:number};
-type OutlineGraph=Omit<StoryboardPackageV07,'schema_version'>;
+type OutlineGraph=Omit<StoryboardPackageV07,'schema_version'|'shot_takes'>;
 type ChildCollection='outline_beats'|'outline_episode_plans'|'asset_plans'|'outline_plot_units'|'outline_adaptation_decisions';
 const bindings={beats:'outline_beats',episodes:'outline_episode_plans',assets:'asset_plans',plot_units:'outline_plot_units',decisions:'outline_adaptation_decisions'} as const;
 export interface OutlineDependencyIssue{readonly objectId:string;readonly referenceId:string;readonly expectedVersion:number;readonly actualVersion:number|null}

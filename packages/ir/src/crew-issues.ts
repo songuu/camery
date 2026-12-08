@@ -1,0 +1,27 @@
+import {z} from 'zod';
+import {CrewIdSchema,CrewTaskStatusSchema} from './crew';
+import {IntakeIdSchema} from './trend-intake';
+import {SharedCandidateValueReferenceSchema} from './shared-candidates';
+
+export const CREW_ISSUE_RECORD_BYTES=2_097_152;
+const count=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),decimal=z.string().max(128).regex(/^(0|[1-9][0-9]*)$(?![\s\S])/),hash=z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/),cursor=z.string().min(1).max(4096);
+const severity=z.enum(['minor','major','critical']),evidence=z.enum(['text','media']),text=z.string().min(1).max(8000).refine(value=>value.trim().length>0);
+const path=z.string().max(1000).refine(value=>(value===''||value.startsWith('/'))&&!/~(?![01])/u.test(value));
+const pin=z.strictObject({id:z.string().regex(/^[a-z][a-z0-9.-]{0,79}$(?![\s\S])/),version:z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/),digest:hash});
+export const CrewIssueRecordSchema=z.strictObject({issueId:CrewIdSchema,taskId:CrewIdSchema,scope:z.strictObject({tenantId:CrewIdSchema,projectId:CrewIdSchema}),objectId:CrewIdSchema,path,severity,problem:text,audienceImpact:text,suggestion:text,ripple:z.array(text).max(100),evidenceScope:evidence});
+export type CrewIssueRecord=z.infer<typeof CrewIssueRecordSchema>;
+export const CrewIssuesCapabilitiesSchema=z.strictObject({contractVersion:z.literal(1),projectKey:IntakeIdSchema,enabled:z.boolean(),readOnly:z.literal(true)});
+export const CrewIssuesQuerySchema=z.strictObject({taskId:CrewIdSchema,expectedTreeId:CrewIdSchema});
+export type CrewIssuesQuery=z.infer<typeof CrewIssuesQuerySchema>;
+const scope={contractVersion:z.literal(1),tenantId:IntakeIdSchema,projectKey:IntakeIdSchema,subjectId:IntakeIdSchema,taskId:CrewIdSchema,treeId:CrewIdSchema,catalogDigest:hash};
+export const CrewIssuesHeaderSchema=z.strictObject({...scope,task:z.strictObject({agent:pin,status:CrewTaskStatusSchema,durableTaskId:CrewIdSchema.nullable(),objectCount:count.max(1000)}),issueCount:decimal,lastEventId:decimal,eventCount:decimal,sourceStatus:z.literal('stored_task_issues'),resolutionStatus:z.literal('not_loaded')});
+export type CrewIssuesHeader=z.infer<typeof CrewIssuesHeaderSchema>;
+export const CrewIssuesPageQuerySchema=CrewIssuesQuerySchema.extend({expectedCatalogDigest:hash,severity:severity.optional(),evidenceScope:evidence.optional(),cursor:cursor.optional(),limit:count.min(1).max(50).optional()});
+export type CrewIssuesPageQuery=z.infer<typeof CrewIssuesPageQuerySchema>;
+export const CrewIssuesRowSchema=z.strictObject({issueId:CrewIdSchema,objectId:CrewIdSchema,path,severity,evidenceScope:evidence,problemExcerpt:z.string().max(512),problemTruncated:z.boolean(),rippleCount:count.max(100),record:SharedCandidateValueReferenceSchema});
+export const CrewIssuesPageSchema=z.strictObject({...scope,severity:severity.nullable(),evidenceScope:evidence.nullable(),total:decimal,items:z.array(CrewIssuesRowSchema).max(50),nextCursor:cursor.nullable()});
+export type CrewIssuesPage=z.infer<typeof CrewIssuesPageSchema>;
+export const CrewIssuesValueQuerySchema=CrewIssuesQuerySchema.extend({expectedCatalogDigest:hash,issueId:CrewIdSchema,expectedIssueDigest:hash,cursor:cursor.optional(),limit:count.min(256).max(262144).optional()});
+export type CrewIssuesValueQuery=z.infer<typeof CrewIssuesValueQuerySchema>;
+export const CrewIssuesValuePageSchema=z.strictObject({...scope,issueId:CrewIdSchema,digest:hash,total:count.min(1).max(CREW_ISSUE_RECORD_BYTES),offset:count,data:z.string().min(1).max(349526).regex(/^[A-Za-z0-9_-]+$(?![\s\S])/),nextCursor:cursor.nullable()});
+export type CrewIssuesValuePage=z.infer<typeof CrewIssuesValuePageSchema>;

@@ -12,6 +12,8 @@ export interface StoredChange {
   generated_ids: string[]; issues: VersionIssue[]; warnings: VersionIssue[];
   affected_ids: string[];
   prepared_from_revision: number;
+  /** Actual intermediate native take bodies retired inside this atomic change; never active snapshot rows. */
+  transient_takes?: Record<string,unknown>[];
   rejection?: { actor_id: string; reason: string; at: string };
 }
 export type AdoptionScope = { kind: 'project' | 'episode' | 'scene'; id: string };

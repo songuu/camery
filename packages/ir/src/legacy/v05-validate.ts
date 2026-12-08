@@ -1,5 +1,6 @@
 import { StoryboardPackage } from './v05-schema';
 import type { ShotTake } from './v05-schema';
+import {isPlannedShotTake,type WithNativeShotTakes} from '../shot-take.js';
 import { add, compare, durationValue, rational, resolveTimeline, seconds, subtract } from '@camery/timeline';
 import type { Rational } from '@camery/timeline';
 
@@ -23,7 +24,7 @@ function numericUncertainty(value: number): Rational {
   return add(atBinaryPower(1n, power - 1), magnitude(subtract(seconds(value), binary)));
 }
 
-function takeDuration(take: ShotTake, value: Rational): Rational {
+function takeDuration(take: Pick<ShotTake,'playback_rate'>, value: Rational): Rational {
   return rational(value.numerator * BigInt(take.playback_rate.denominator), value.denominator * BigInt(take.playback_rate.numerator));
 }
 
@@ -38,7 +39,7 @@ export function validatePackage(input: unknown, options: ValidationOptions = {})
   return {valid:false,errors:parsed.error.issues.map(issue=>({code:'SCHEMA',where:'/'+issue.path.join('/'),message:issue.message})),warnings:[],meaning:'仅检查结构、引用、声明覆盖和时间；不代表文件已核验、事实准确、艺术质量或后期软件接受。'};
 }
 /** Reuse the frozen semantic checks only after a caller validates its exact version-specific schema. */
-export function validateParsedCore(p: Omit<StoryboardPackage,'schema_version'>, options: ValidationOptions = {}): ValidationReport {
+export function validateParsedCore(p: WithNativeShotTakes<Omit<StoryboardPackage,'schema_version'>>, options: ValidationOptions = {}, nativeTakeSources=false): ValidationReport {
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
   const error = (code: string, where: string, message: string) => { errors.push({ code, where, message }); };
@@ -270,14 +271,22 @@ export function validateParsedCore(p: Omit<StoryboardPackage,'schema_version'>, 
     const where = `/shot_takes/${i}`;
     const shot = need(p.shots, take.shot_id, where + '/shot_id');
     const seg = need(p.segments, take.segment_revision_id.id, where + '/segment_revision_id');
+    need(p.characters, take.visible_speaker_id, where + '/visible_speaker_id');
+    if (take.visible_speaker_id !== null && shot && !p.lines.some(line => shot.beat_refs.includes(line.beat_id) && line.speaker_id === take.visible_speaker_id && line.kind === 'on_screen')) error('VISIBLE_SPEAKER', where, 'Visible speaking requires an on-screen line for this shot');
+    if(isPlannedShotTake(take)){
+      if(!nativeTakeSources)error('TAKE_PLAN_SCHEMA',where,'Planning-only takes require the native schema');
+      if(options.stage==='delivery'&&take.status==='adopted')error('TAKE_UNMATERIALIZED',where,'An adopted planning-only take must bind actual media before delivery');
+      else warn('PLANNED_TAKE',where,'Take has no material or source interval; it remains a planning declaration');
+      return;
+    }
+    // Native source pins are proved against exact current or owned historical bodies by the native graph and host.
+    if(nativeTakeSources)return;
     const asset = need(p.assets, take.media_asset_id.id, where + '/media_asset_id');
     if ((seg && seg.version !== take.segment_revision_id.version) || (asset && asset.version !== take.media_asset_id.version)) error('STALE_REFERENCE', where, 'Take must bind the declared segment and material revisions');
     if (asset && (asset.generated_from_segment?.id !== take.segment_revision_id.id || asset.generated_from_segment.version !== take.segment_revision_id.version)) error('TAKE_PROVENANCE', where, 'Material was not generated from the bound segment revision');
     if (seg && shot && seg.rendition_id !== shot.rendition_id) error('TARGET', where, 'Take and segment belong to different renditions');
     if (asset && (asset.status !== 'ready' || asset.media_type !== 'video' || asset.measured_seconds == null)) error('TAKE_MEDIA', where, 'Take requires declared ready video with measured duration');
     if (compare(seconds(take.source_out), seconds(take.source_in)) <= 0 || (seg && (compare(seconds(take.source_in), seconds(seg.handles.head)) < 0 || (asset?.measured_seconds != null && compare(seconds(take.source_out), subtract(seconds(asset.measured_seconds), seconds(seg.handles.tail))) > 0)))) error('TAKE_RANGE', where, 'Take lies outside the material usable interval');
-    need(p.characters, take.visible_speaker_id, where + '/visible_speaker_id');
-    if (take.visible_speaker_id !== null && shot && !p.lines.some(line => shot.beat_refs.includes(line.beat_id) && line.speaker_id === take.visible_speaker_id && line.kind === 'on_screen')) error('VISIBLE_SPEAKER', where, 'Visible speaking requires an on-screen line for this shot');
   });
   for (const [i, shot] of p.shots.entries()) {
     if (shot.production_tier === 'lipsync' && !p.lines.some(line => shot.beat_refs.includes(line.beat_id) && line.kind === 'on_screen')) error('LIPSYNC_SCOPE', `/shots/${i}`, 'Lip sync requires visible on-screen dialogue');
@@ -296,8 +305,8 @@ export function validateParsedCore(p: Omit<StoryboardPackage,'schema_version'>, 
     for (const take of takes) {
       const offset = seconds(take.timeline_offset);
       if (!sameBoundary(offset, cursor, add(numericUncertainty(take.timeline_offset), cursorUncertainty))) error('TAKE_COVERAGE', `/shots/${i}`, 'Adopted take coverage has a gap or overlap');
-      cursor = add(offset, takeDuration(take, subtract(seconds(take.source_out), seconds(take.source_in))));
-      cursorUncertainty = add(numericUncertainty(take.timeline_offset), takeDuration(take, add(numericUncertainty(take.source_out), numericUncertainty(take.source_in))));
+      cursor = add(offset, isPlannedShotTake(take)?seconds(take.planned_duration):takeDuration(take, subtract(seconds(take.source_out), seconds(take.source_in))));
+      cursorUncertainty = add(numericUncertainty(take.timeline_offset), isPlannedShotTake(take)?numericUncertainty(take.planned_duration):takeDuration(take, add(numericUncertainty(take.source_out), numericUncertainty(take.source_in))));
     }
     if (!sameBoundary(cursor, durationValue(shot.duration), add(cursorUncertainty, numericUncertainty(shot.duration.measured ?? shot.duration.planned)))) error('TAKE_COVERAGE', `/shots/${i}`, 'Adopted takes do not cover the shot duration');
   }

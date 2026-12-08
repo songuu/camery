@@ -1,0 +1,25 @@
+import {z} from 'zod';
+
+export const CrewIdSchema=z.string().min(1).max(200).refine(value=>value.trim()===value&&!value.includes('\0'));
+const count=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const hash=z.string().regex(/^[a-f0-9]{64}$/);
+export const CrewTaskStatusSchema=z.enum(['queued','running','waiting','succeeded','failed','cancelled']);
+export type CrewTaskStatus=z.infer<typeof CrewTaskStatusSchema>;
+const paging={cursor:z.string().min(1).max(4096).optional(),limit:z.union([z.number(),z.string().regex(/^[1-9][0-9]?$/).transform(Number)]).pipe(z.number().int().min(1).max(50)).optional()};
+export const CrewTaskQuerySchema=z.strictObject({...paging,status:CrewTaskStatusSchema.optional(),agentId:CrewIdSchema.optional(),taskId:CrewIdSchema.optional()});
+export const CrewQuestionQuerySchema=z.strictObject({...paging,status:z.enum(['open','answered']).optional(),taskId:CrewIdSchema.optional()});
+export type CrewTaskQuery=z.infer<typeof CrewTaskQuerySchema>;
+export type CrewQuestionQuery=z.infer<typeof CrewQuestionQuerySchema>;
+export const CrewCapabilitiesSchema=z.strictObject({contractVersion:z.literal(1),projectId:CrewIdSchema,enabled:z.boolean(),canAnswer:z.boolean()});
+export const CrewSummarySchema=z.strictObject({contractVersion:z.literal(1),projectId:CrewIdSchema,tasks:z.strictObject({total:count,queued:count,running:count,waiting:count,succeeded:count,failed:count,cancelled:count}),questions:z.strictObject({open:count,answered:count}),issues:count});
+export type CrewSummary=z.infer<typeof CrewSummarySchema>;
+export const CrewTaskSchema=z.strictObject({taskId:CrewIdSchema,treeId:CrewIdSchema,parentId:CrewIdSchema.nullable(),agent:z.strictObject({id:CrewIdSchema,version:z.string().min(1).max(64)}),status:CrewTaskStatusSchema,revision:count,objectIds:z.array(CrewIdSchema).max(1000),dependencies:z.array(CrewIdSchema).max(1000),blockedBy:z.array(CrewIdSchema).max(1000),openQuestions:count,issueCount:count,errorCode:z.string().max(64).nullable()});
+export type CrewTask=z.infer<typeof CrewTaskSchema>;
+export const CrewQuestionSchema=z.strictObject({taskId:CrewIdSchema,treeId:CrewIdSchema,questionId:CrewIdSchema,agentId:CrewIdSchema,prompt:z.string().min(1).max(8000),choices:z.array(z.string().min(1).max(8000)).max(16),objectIds:z.array(CrewIdSchema).max(1000),questionDigest:hash,status:z.enum(['open','answered']),answerable:z.boolean(),answer:z.strictObject({actorId:CrewIdSchema,excerpt:z.string().max(2000),truncated:z.boolean()}).nullable(),delivery:z.enum(['none','pending','delivered'])});
+export type CrewQuestion=z.infer<typeof CrewQuestionSchema>;
+export const CrewTaskPageSchema=z.strictObject({contractVersion:z.literal(1),projectId:CrewIdSchema,total:count,items:z.array(CrewTaskSchema).max(50),nextCursor:z.string().min(1).max(4096).nullable()});
+export const CrewQuestionPageSchema=z.strictObject({contractVersion:z.literal(1),projectId:CrewIdSchema,total:count,items:z.array(CrewQuestionSchema).max(50),nextCursor:z.string().min(1).max(4096).nullable()});
+export type CrewTaskPage=z.infer<typeof CrewTaskPageSchema>;
+export type CrewQuestionPage=z.infer<typeof CrewQuestionPageSchema>;
+export const CrewAnswerCommandSchema=z.strictObject({taskId:CrewIdSchema,questionId:CrewIdSchema,expectedQuestionDigest:hash,value:z.string().min(1).max(8000).refine(value=>value.trim().length>0)});
+export type CrewAnswerCommand=z.infer<typeof CrewAnswerCommandSchema>;

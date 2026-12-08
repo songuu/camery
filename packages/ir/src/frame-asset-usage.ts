@@ -1,0 +1,26 @@
+import {z} from 'zod';
+import {RevisionRef,StableId} from './legacy/v05-schema.js';
+import {AdoptedFrameMimeSchema} from './adopted-frame-media.js';
+import {WorkbenchDraftHashSchema as Hash,WorkbenchDraftOwnerSchema,WorkbenchDraftTargetSchema} from './workbench-author-types.js';
+
+export const FRAME_ASSET_USAGE_COMMAND_BYTES=8192,FRAME_ASSET_USAGE_PAGE_BYTES=524288,FRAME_ASSET_USAGE_PATHS=100000;
+const Revision=z.int().positive().max(Number.MAX_SAFE_INTEGER),Count=z.int().min(0).max(FRAME_ASSET_USAGE_PATHS);
+export const FrameAssetUsageQuerySchema=z.strictObject({expectedProjectId:StableId,expectedSnapshotRevision:Revision,expectedWriteVersion:Revision,expectedPackageDigest:Hash,asset:RevisionRef,sha256:Hash,mime:AdoptedFrameMimeSchema,section:z.enum(['current','impact']),candidateId:StableId.optional(),cursor:z.string().min(1).max(4096).optional(),limit:z.int().min(1).max(50).optional()}).refine(value=>(value.section==='impact')===(value.candidateId!==undefined),{message:'Impact requires one actual native candidate'});
+export type FrameAssetUsageQuery=z.infer<typeof FrameAssetUsageQuerySchema>;
+export const FrameAssetUsageNodeSchema=RevisionRef.extend({collection:z.enum(['asset_references','panels','shots','anchors','anchor_views','assets','appearances','characters','audio_cues'])});
+const Origin=z.discriminatedUnion('state',[
+  z.strictObject({state:z.literal('recorded'),snapshotRevision:Revision,changeId:StableId.nullable()}),
+  z.strictObject({state:z.literal('proposed'),snapshotRevision:Revision,changeId:StableId}),
+  z.strictObject({state:z.literal('unresolved')})
+]);
+export const FrameAssetUsageObservationSchema=z.strictObject({key:z.string().min(1).max(256),node:FrameAssetUsageNodeSchema,shot:RevisionRef.nullable(),reference:RevisionRef.nullable(),purpose:z.enum(['keyframe','voice','character','scene','prop','style','output']).nullable(),kind:z.enum(['reference_declaration','shot_reference','panel_reference','anchor_asset','blocking_asset','asset_derivation','appearance_reference','character_reference','audio_reference']),roles:z.array(z.enum(['declared','candidate','adopted'])).min(1).max(2),asset:z.strictObject({id:StableId,version:Revision.nullable(),sha256:Hash.nullable()}),resolution:z.enum(['snapshot_id','explicit_pin']),currentAssetVersion:Revision.nullable(),requestedVersion:z.boolean(),origin:Origin});
+export type FrameAssetUsageObservation=z.infer<typeof FrameAssetUsageObservationSchema>;
+export const FrameAssetUsageItemSchema=z.strictObject({key:z.string().min(1).max(256),change:z.enum(['usage','introduced','removed','changed']),reasons:z.array(z.enum(['owner_version','shot_context','reference_version','use_role','resolved_asset','current_asset_version','version_source'])).max(7),before:FrameAssetUsageObservationSchema.nullable(),after:FrameAssetUsageObservationSchema.nullable()}).superRefine((value,context)=>{if((value.before&&value.before.key!==value.key)||(value.after&&value.after.key!==value.key)||value.change==='usage'&&(value.before!==null||value.after===null||value.reasons.length!==0)||value.change==='introduced'&&(value.before!==null||value.after===null)||value.change==='removed'&&(value.before===null||value.after!==null)||value.change==='changed'&&(value.before===null||value.after===null||value.reasons.length===0))context.addIssue({code:'custom',message:'Complete observed usage sides and change reasons'});});
+export type FrameAssetUsageItem=z.infer<typeof FrameAssetUsageItemSchema>;
+export const FrameAssetUsageSummarySchema=z.strictObject({paths:Count,referenceDeclarations:Count,adoptedPanels:Count,candidatePanels:Count,shotReferences:Count,otherDeclarations:Count,distinctShots:Count,distinctPanels:Count,requestedVersionPaths:Count,otherVersionPaths:Count,unresolvedVersionPaths:Count});
+export type FrameAssetUsageSummary=z.infer<typeof FrameAssetUsageSummarySchema>;
+export const FrameAssetUsageAssetSchema=z.strictObject({pin:RevisionRef,mediaType:z.enum(['image','audio','video']),status:z.enum(['ready','planned','missing']),file:z.strictObject({sha256:Hash,mime:z.string().min(1).max(1024)}).nullable()});
+export const FrameAssetUsagePageBodySchema=z.strictObject({contractVersion:z.literal(1),ownerScope:WorkbenchDraftOwnerSchema,target:WorkbenchDraftTargetSchema,query:FrameAssetUsageQuerySchema,rootBefore:FrameAssetUsageAssetSchema,rootAfter:FrameAssetUsageAssetSchema.nullable(),rootChanged:z.boolean(),candidate:z.strictObject({id:StableId,previewRevision:Revision}).nullable(),summary:FrameAssetUsageSummarySchema,afterSummary:FrameAssetUsageSummarySchema.nullable(),total:Count,start:Count,items:z.array(FrameAssetUsageItemSchema).max(50),nextCursor:z.string().min(1).max(4096).nullable(),coverage:z.literal('direct_native_declarations_only'),historyCoverage:z.literal('current_object_version_records_only'),mediaProof:z.literal('not_loaded'),meaning:z.literal('frame_asset_usage_read_only')});
+export const FrameAssetUsagePageSchema=FrameAssetUsagePageBodySchema.extend({digest:Hash});
+export type FrameAssetUsagePage=z.infer<typeof FrameAssetUsagePageSchema>;
+export const FrameAssetUsageFileSchema=z.strictObject({schema:z.literal('camery.frame-asset-usage-page/local-v1'),page:FrameAssetUsagePageSchema});

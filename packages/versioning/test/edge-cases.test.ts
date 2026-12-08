@@ -86,7 +86,7 @@ describe('ChangeSet data boundary and atomic rejection', () => {
     ['FUTURE_BASE', (request: ChangeSet) => { request.base_revision = 6; }],
     ['CHANGE_STATE', (request: ChangeSet) => { request.status = 'adopted'; }],
     ['DUPLICATE_BASE', (request: ChangeSet) => { request.base_revisions.push({ id: id('sh_1'), version: 1 }); }],
-    ['DUPLICATE_OP', (request: ChangeSet) => { request.ops.push({ op: 'update', op_id: id('op_1'), collection: 'shots', target: id('sh_1'), set: { action: '第二步' } }); }],
+    ['DUPLICATE_OP', (request: ChangeSet) => { request.ops[request.ops.length] = { op: 'update', op_id: id('op_1'), collection: 'shots', target: id('sh_1'), set: { action: '第二步' } }; }],
     ['BASE_REQUIRED', (request: ChangeSet) => { request.base_revisions = []; }],
     ['IMMUTABLE_IDENTITY', (request: ChangeSet) => { request.ops[0] = { op: 'update', op_id: id('op_1'), collection: 'shots', target: id('sh_1'), set: { id: id('new-identity') } }; }],
     ['IMMUTABLE_IDENTITY', (request: ChangeSet) => { request.ops[0] = { op: 'update', op_id: id('op_1'), collection: 'shots', target: id('sh_1'), set: { version: 9 } }; }],
@@ -111,7 +111,7 @@ describe('ChangeSet data boundary and atomic rejection', () => {
 
   it('bumps each changed object once for multiple writes in the same candidate', () => {
     const request = update({ action: '第一步' });
-    request.ops.push({ op: 'update', op_id: id('op_2'), collection: 'shots', target: id('sh_1'), set: { action: '第二步' } });
+    request.ops[request.ops.length] = { op: 'update', op_id: id('op_2'), collection: 'shots', target: id('sh_1'), set: { action: '第二步' } };
     const result = submitChangeSet(createVersionState(makePackage()), request);
     expect(result.status).toBe('candidate');
     expect(row(result.state.changes[0]!.preview!.shots, 'sh_1')).toMatchObject({ version: 2, action: '第二步' });
@@ -119,7 +119,7 @@ describe('ChangeSet data boundary and atomic rejection', () => {
 
   it('rejects unknown fields after application and rolls back earlier valid writes', () => {
     const request = update();
-    request.ops.push({ op: 'update', op_id: id('op_2'), collection: 'shots', target: id('sh_1'), set: { invented: true } });
+    request.ops[request.ops.length] = { op: 'update', op_id: id('op_2'), collection: 'shots', target: id('sh_1'), set: { invented: true } };
     const state = createVersionState(makePackage());
     const result = submitChangeSet(state, request);
     expect(codes(result)).toContain('SCHEMA');

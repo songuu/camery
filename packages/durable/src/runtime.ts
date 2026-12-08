@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import { DurableError } from './types.js';
-import type { ClaimedTask, DurableStore, Json, StepKind, StepSpec, Task, TaskKey } from './types.js';
+import type { ClaimedTask, DurableStore, Json, Lease, StepKind, StepSpec, Task, TaskKey } from './types.js';
 import { canonicalJson, validateDate, validateDuration, validateJson, validateKey, validateLease, validateName } from './validation.js';
 
 export interface EffectOptions { kind: 'replayable' | 'external'; input: Json; timeoutMs?: number }
 export interface EffectContext { input: Json; idempotencyKey: string; signal: AbortSignal }
 export interface WorkflowContext {
   readonly task: Readonly<TaskKey>;
+  /** Captured claim identity for same-database effects. Optional for legacy custom contexts; production workers always supply it. */
+  readonly lease?: Readonly<Lease>;
   readonly signal: AbortSignal;
   step(key: string, options: EffectOptions, effect: (context: EffectContext) => Promise<Json>): Promise<Json>;
   waitForSignal(key: string, input?: Json): Promise<Json>;
@@ -131,6 +133,7 @@ export class DurableWorker {
     };
     const context: WorkflowContext = {
       task: Object.freeze({ tenantId: task.tenantId, taskId: task.taskId }),
+      lease: Object.freeze({tenantId:lease.tenantId,taskId:lease.taskId,owner:lease.owner,fence:lease.fence}),
       signal: controller.signal,
       step: (key, options, effect) => tracked(async () => {
         if (!['replayable', 'external'].includes(options.kind)) return Promise.reject(new DurableError('INVALID_INPUT', 'Effect kind must be replayable or external'));

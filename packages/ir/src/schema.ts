@@ -1,33 +1,28 @@
 import {z} from 'zod';
-import * as v07 from './legacy/v07-schema';
-import {ContinuitySnapshotSchema,CONTINUITY_SCHEMA_VERSION} from './continuity-schema';
-export * from './legacy/v07-schema';
-export * from './continuity-schema';
-export const SCHEMA_VERSION=CONTINUITY_SCHEMA_VERSION;
-export const CONTINUITY_COLLECTIONS=['continuity_snapshots'] as const;
-export const StoryboardPackageV08=v07.StoryboardPackageV07.extend({schema_version:z.literal(SCHEMA_VERSION),continuity_snapshots:z.array(ContinuitySnapshotSchema)});
-export type StoryboardPackageV08=z.infer<typeof StoryboardPackageV08>;
-export const StoryboardPackage=z.discriminatedUnion('schema_version',[v07.StoryboardPackageV05,v07.StoryboardPackageV06,v07.StoryboardPackageV07,StoryboardPackageV08]);
+import * as v08 from './legacy/v08-schema.js';
+import {NativeShotTakeSchema} from './shot-take.js';
+import {ANCHOR_NATIVE_SCHEMA_VERSION,AnchorNativeEditableCollection,StoryboardPackageV09,ChangeSetV09,ChangeOpV09} from './anchor-native-schema.js';
+export * from './legacy/v08-schema.js';
+export * from './anchor-native-schema.js';
+export const SCHEMA_VERSION=ANCHOR_NATIVE_SCHEMA_VERSION;
+export const ShotTake=NativeShotTakeSchema;
+export type ShotTake=z.infer<typeof ShotTake>;
+export const StoryboardPackage=z.discriminatedUnion('schema_version',[v08.StoryboardPackageV05,v08.StoryboardPackageV06,v08.StoryboardPackageV07,v08.StoryboardPackageV08,StoryboardPackageV09]);
 export type StoryboardPackage=z.infer<typeof StoryboardPackage>;
-export const EditableCollection=z.enum([...v07.EditableCollection.options,...CONTINUITY_COLLECTIONS]);
+export const EditableCollection=AnchorNativeEditableCollection;
 export type EditableCollection=z.infer<typeof EditableCollection>;
-export const UpgradeSchemaOp=z.strictObject({op_id:v07.StableId,op:z.literal('upgrade_schema'),from:z.enum([v07.LEGACY_SCHEMA_VERSION,v07.DEVELOPMENT_SCHEMA_VERSION,v07.OUTLINE_SCHEMA_VERSION]),to:z.enum([v07.DEVELOPMENT_SCHEMA_VERSION,v07.OUTLINE_SCHEMA_VERSION,SCHEMA_VERSION])})
-  .refine(op=>op.to===(op.from===v07.LEGACY_SCHEMA_VERSION?v07.DEVELOPMENT_SCHEMA_VERSION:op.from===v07.DEVELOPMENT_SCHEMA_VERSION?v07.OUTLINE_SCHEMA_VERSION:SCHEMA_VERSION),{message:'Only adjacent schema upgrades are supported'});
-const editOperations=[
-  v07.ChangeOpV07.options[0].extend({collection:EditableCollection}),v07.ChangeOpV07.options[1].extend({collection:EditableCollection}),
-  v07.ChangeOpV07.options[2].extend({collection:EditableCollection}),v07.ChangeOpV07.options[3].extend({collection:EditableCollection}),
-  v07.ChangeOpV07.options[4],v07.ChangeOpV07.options[5],v07.ChangeOpV07.options[6],v07.ChangeOpV07.options[7],v07.ChangeOpV07.options[8],v07.ChangeOpV07.options[9],
-] as const;
-export const ChangeOp=z.discriminatedUnion('op',[...editOperations,UpgradeSchemaOp]);
+export const UpgradeSchemaOp=z.strictObject({op_id:v08.StableId,op:z.literal('upgrade_schema'),
+  from:z.enum([v08.LEGACY_SCHEMA_VERSION,v08.DEVELOPMENT_SCHEMA_VERSION,v08.OUTLINE_SCHEMA_VERSION,v08.CONTINUITY_SCHEMA_VERSION]),
+  to:z.enum([v08.DEVELOPMENT_SCHEMA_VERSION,v08.OUTLINE_SCHEMA_VERSION,v08.CONTINUITY_SCHEMA_VERSION,SCHEMA_VERSION])
+}).refine(op=>op.to===(op.from===v08.LEGACY_SCHEMA_VERSION?v08.DEVELOPMENT_SCHEMA_VERSION:op.from===v08.DEVELOPMENT_SCHEMA_VERSION?v08.OUTLINE_SCHEMA_VERSION:op.from===v08.OUTLINE_SCHEMA_VERSION?v08.CONTINUITY_SCHEMA_VERSION:SCHEMA_VERSION),{message:'Only adjacent schema upgrades are supported'});
+const operations=ChangeOpV09.options;
+export const ChangeOp=z.discriminatedUnion('op',[operations[0],operations[1],operations[2],operations[3],operations[4],operations[5],operations[6],operations[7],operations[8],operations[9],UpgradeSchemaOp]);
 export type ChangeOp=z.infer<typeof ChangeOp>;
-export const ChangeOpV08=z.discriminatedUnion('op',[...editOperations,z.strictObject({op_id:v07.StableId,op:z.literal('upgrade_schema'),from:z.literal(v07.OUTLINE_SCHEMA_VERSION),to:z.literal(SCHEMA_VERSION)})]);
-export const ChangeSetV08=v07.ChangeSetV07.extend({schema_version:z.literal(SCHEMA_VERSION),ops:z.array(ChangeOpV08).min(1)});
-export type ChangeSetV08=z.infer<typeof ChangeSetV08>;
-export const ChangeSet=z.discriminatedUnion('schema_version',[v07.ChangeSetV05,v07.ChangeSetV06,v07.ChangeSetV07,ChangeSetV08]);
+export const ChangeSet=z.discriminatedUnion('schema_version',[v08.ChangeSetV05,v08.ChangeSetV06,v08.ChangeSetV07,v08.ChangeSetV08,ChangeSetV09]);
 export type ChangeSet=z.infer<typeof ChangeSet>;
-/** Pure conversion only. Persisting v08 requires a separate human-adopted project ChangeSet. */
-export function upgradeV07Package(input:unknown):StoryboardPackageV08{
-  const old=v07.StoryboardPackageV07.parse(input);return StoryboardPackageV08.parse({...old,schema_version:SCHEMA_VERSION,continuity_snapshots:[]});
-}
+export const ContinuityStoryboardPackage=z.discriminatedUnion('schema_version',[v08.StoryboardPackageV08,StoryboardPackageV09]);
+export type ContinuityStoryboardPackage=z.infer<typeof ContinuityStoryboardPackage>;
+export const ContinuityChangeSet=z.discriminatedUnion('schema_version',[v08.ChangeSetV08,ChangeSetV09]);
+export type ContinuityChangeSet=z.infer<typeof ContinuityChangeSet>;
 export function toJsonSchema():Record<string,unknown>{return z.toJSONSchema(StoryboardPackage);}
 export function toChangeSetJsonSchema():Record<string,unknown>{return z.toJSONSchema(ChangeSet);}

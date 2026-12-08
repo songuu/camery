@@ -19,15 +19,22 @@ export function identityOwners(pkg: StoryboardPackage): Map<string, string> {
   const result = new Map([...objects(pkg)].map(([id, row]) => [id, row.collection]));
   result.set(pkg.package_id, 'package'); result.set(pkg.project.id, 'project');
   for (const location of pkg.locations) for (const spot of location.spots) result.set(spot.id, 'locations/' + location.id + '/spots');
+  if(pkg.schema_version==='0.9.0-draft')for(const plan of pkg.blocking_plans??[])for(const camera of plan.layout.cameras)result.set(camera.id,'blocking_plans/'+plan.id+'/cameras');
   return result;
 }
 
 export function historicalIds(state: VersionState): Set<string> {
   const result = new Set(identityOwners(state.head).keys());
+  // Imported lineages may retain a retired shot identity without importing its original revision body.
+  for(const row of state.head.shot_lineage)for(const id of [...row.from_ids,...row.to_ids])result.add(id);
+  if(state.head.schema_version==='0.9.0-draft')for(const row of state.head.shot_take_lineage??[])for(const id of [...row.from_ids,...row.to_ids])result.add(id);
   for (const revision of state.revisions) {
     result.add(revision.object_id);
     if (revision.collection === 'locations' && Array.isArray(revision.value?.spots)) for (const spot of revision.value.spots) {
       if (spot && typeof spot === 'object' && 'id' in spot && typeof spot.id === 'string') result.add(spot.id);
+    }
+    if(revision.collection==='blocking_plans'){
+      const layout=revision.value?.['layout'];if(layout&&typeof layout==='object'&&'cameras'in layout&&Array.isArray(layout.cameras))for(const camera of layout.cameras)if(camera&&typeof camera==='object'&&'id'in camera&&typeof camera.id==='string')result.add(camera.id);
     }
   }
   return result;
