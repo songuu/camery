@@ -5,9 +5,27 @@ import {OutlineBriefWriteSchema} from '@camery/script/outline/http';
 import type {OutlineCapabilities,OutlineBriefView,OutlineBriefWrite,OutlineBriefList,OutlineRunList,OutlineSourceList,OutlineSourceSelection,OutlineRunView,OutlineStatus,OutlineConfirm} from '@camery/script/outline/http';
 import {OutlineEditor} from './OutlineEditor.js';
 import {inspectOutlineDraft,outlineDecision,outlineRequiredIssues} from './outline-review-state.js';
+import {outlineEditorPathKey,outlineIssueLocation,outlineIssueLocations,type OutlineIssueFocus,type OutlineIssueLocation} from './outline-issue-location.js';
 import './outline-styles.css';
+import './outline-location.css';
+import {outlineRecordReturnMatches,type OutlineRecordNavigation} from './outline-record-navigation.js';
+import {OutlineFieldComparePane} from './OutlineFieldComparePane.js';
+import {outlineFieldLocation} from './outline-field-comparison.js';
+import {OutlineRecordExportPane} from './OutlineRecordExportPane.js';
+import type {OutlineExportScope} from './outline-record-export.js';
+import {OutlineEmotionCurvePane} from './OutlineEmotionCurvePane.js';
+import {OutlineAblationEvidencePane} from './OutlineAblationEvidencePane.js';
+import {OutlineSeasonEnginePane} from './OutlineSeasonEnginePane.js';
+import {OutlineDraftFilePane} from './OutlineDraftFilePane.js';
+import {outlineDraftFileMatch,outlineDraftFileSnapshot,type OutlineDraftFile,type OutlineDraftFileOwner,type OutlineDraftSnapshot,type OutlineEditableDraft} from './outline-draft-file.js';
+import {useDraftHistory} from './draft-history.js';
+import './outline-review-history.css';
 export type OutlineBriefFields=Omit<OutlineBriefWrite,'briefId'|'expectedRevision'>;
 export interface OutlineWorkbenchProps{
+  draftOwner?:OutlineDraftFileOwner;
+  active?:boolean;
+  exportScope?:OutlineExportScope;
+  recordFocus?:OutlineRecordNavigation|null;
   formal?:ReactNode;
   capabilities:OutlineCapabilities|null;briefs:OutlineBriefList|null;runs:OutlineRunList|null;sources:OutlineSourceList|null;kind:'development'|'bible';selection:OutlineSourceSelection|null;
   savedBrief:OutlineBriefView|null;composeVersion:number;detail:OutlineRunView|null;status:OutlineStatus|null;canEdit:boolean;canReview:boolean;busy:string|null;error:string|null;message:string|null;pendingStart:string|null;
@@ -42,28 +60,73 @@ function SourceMaterial({source}:{source:OutlineRunView['source']}){
   visit(source.material,'');const total=Math.max(1,Math.ceil(rows.length/20)),current=Math.min(page,total-1);
   return <details className="outline-source-material"><summary>固定来源材料 · {source.descriptor.kind==='development'?'原创开发':'StoryBible'}</summary><p className="outline-hint">运行开始时冻结的已审阅材料，后续来源变化不会改写这份记录。</p><dl>{rows.slice(current*20,current*20+20).map(row=><div key={row.path}><dt>{row.path}</dt><dd>{row.text}</dd></div>)}</dl><nav className="outline-pagination" aria-label="来源材料分页"><button type="button" disabled={!current} onClick={()=>setPage(current-1)}>上一页</button><span>{current+1} / {total}</span><button type="button" disabled={current+1===total} onClick={()=>setPage(current+1)}>下一页</button></nav></details>;
 }
-interface ReviewDraft{output:OutlineOutput;reason:string;assessments:Record<string,{judgment:''|'participates'|'label_only';reason:string}>;waivers:Record<string,string>}
+type ReviewDraft=OutlineEditableDraft;
+function IssueLocations({locations,disabled,onLocate}:{locations:readonly OutlineIssueLocation[];disabled:boolean;onLocate:(location:OutlineIssueLocation)=>void}){return <div className="outline-issue-locations">{locations.map(location=><button type="button" disabled={disabled} key={outlineEditorPathKey(location.tokens)} onClick={()=>onLocate(location)}>定位：{location.label}</button>)}{locations.length===0&&<p className="outline-hint">此原路径尚未对应具体编辑项，请保留原问题核对，不猜测另一条目。</p>}</div>;}
 function Review({view,p,drafts}:{view:OutlineRunView;p:OutlineWorkbenchProps;drafts:Map<string,ReviewDraft>}){
   const base=view.review?.status==='reviewed'?view.review.output:view.candidate!.output;
+  const recordFocus=p.recordFocus&&outlineRecordReturnMatches(p.recordFocus.reference,view)?p.recordFocus:null;
   const draftKey=`${view.runId}:${view.candidate!.digest}:${view.review?.digest??'draft'}`,cached=drafts.get(draftKey);
-  const [output,setOutput]=useState<OutlineOutput>(()=>structuredClone(cached?.output??base));const [original,setOriginal]=useState(false);const [reason,setReason]=useState(cached?.reason??'');
-  const [assessments,setAssessments]=useState<ReviewDraft['assessments']>(cached?.assessments??{});const [waivers,setWaivers]=useState<Record<string,string>>(cached?.waivers??{});
-  const latest=useRef<ReviewDraft>({output,reason,assessments,waivers});latest.current={output,reason,assessments,waivers};
+  const {draft:reviewDraft,setDraft:setReviewDraft,undo:undoDraft,redo:redoDraft,pastCount,futureCount}=useDraftHistory<ReviewDraft>(()=>structuredClone(cached??{output:base,reason:'',assessments:{},waivers:{}}));
+  const {output,reason,assessments,waivers}=reviewDraft;
+  const setOutput=(output:OutlineOutput)=>setReviewDraft(before=>({...before,output})),setReason=(reason:string)=>setReviewDraft(before=>({...before,reason}));
+  const setAssessments=(assessments:ReviewDraft['assessments'])=>setReviewDraft(before=>({...before,assessments})),setWaivers=(waivers:ReviewDraft['waivers'])=>setReviewDraft(before=>({...before,waivers}));
+  const [originalChoice,setOriginalChoice]=useState(()=>({focus:recordFocus,original:recordFocus?.reference.selection.variant==='candidate'}));
+  // A return changes the displayed variant without remounting or replacing the live editing draft.
+  const original=originalChoice.focus===recordFocus?originalChoice.original:recordFocus?.reference.selection.variant==='candidate';
+  const setOriginal=(value:boolean)=>setOriginalChoice({focus:recordFocus,original:value});
+  const [issueFocus,setIssueFocus]=useState<OutlineIssueFocus|null>(null),[locationMessage,setLocationMessage]=useState(''),locationSequence=useRef(0),locationBinding=useRef({view,output,busy:!!p.busy,active:p.active!==false});locationBinding.current={view,output,busy:!!p.busy,active:p.active!==false};
+  const latest=useRef(reviewDraft);latest.current=reviewDraft;
+  const draftBinding=useRef({view,output,reason,assessments,waivers,original,active:p.active!==false,busy:!!p.busy,canReview:p.canReview});draftBinding.current={view,output,reason,assessments,waivers,original,active:p.active!==false,busy:!!p.busy,canReview:p.canReview};
   // In-memory drafts survive record navigation, while the keyed workbench discards every draft on identity/project changes.
   useEffect(()=>()=>{if(!view.review)drafts.set(draftKey,latest.current);},[draftKey,drafts]);
+  useEffect(()=>{setIssueFocus(null);},[p.recordFocus]);
   const terminal=!!view.review;const disabled=!p.canReview||!!p.busy||view.sourceChanged||terminal;const inspection=inspectOutlineDraft(view,output);
+  const historyBinding=useRef({view,draft:reviewDraft,disabled,active:p.active!==false,recordFocus});historyBinding.current={view,draft:reviewDraft,disabled,active:p.active!==false,recordFocus};
+  const travelHistory=(direction:'undo'|'redo')=>{
+    const actual=historyBinding.current;
+    if(actual.view!==view||actual.draft!==reviewDraft||actual.disabled||!actual.active||actual.recordFocus!==recordFocus||(direction==='undo'?pastCount===0:futureCount===0))return;
+    if(direction==='undo')undoDraft(reviewDraft);else redoDraft(reviewDraft);
+    setOriginal(false);setIssueFocus(null);setLocationMessage('');
+  };
   const ablations=view.brief.auxiliaryGenres.filter(g=>assessments[g]?.judgment).map(genre=>({genre,...assessments[genre]!}));
   const required=inspection.report?outlineRequiredIssues(inspection.report,output,ablations):null;
   const decision=outlineDecision(view,output,ablations,(required??[]).filter(issue=>waivers[issue.id]?.trim()).map(issue=>({issueId:issue.id,reason:waivers[issue.id]!})));
+  const recordKey=JSON.stringify([view.runId,view.runDigest,view.candidate!.digest,view.review?.digest??null]),shown=original?view.candidate!.output:view.review?.status==='reviewed'?view.review.output:terminal?view.candidate!.output:output,navigationDisabled=!!p.busy||p.active===false;
+  const locate=(issueId:string,issuePath:string,location:OutlineIssueLocation,variant:OutlineIssueFocus['variant'])=>{
+    const binding=locationBinding.current;if(binding.view!==view||binding.output!==output||binding.busy||!binding.active)return;
+    const actual=variant==='draft'?output:variant==='candidate'?view.candidate!.output:view.review?.status==='reviewed'?view.review.output:null;
+    const target=actual?outlineIssueLocation(actual,location.tokens.join('.')):null;if(!actual||!target||target.section!==location.section||outlineEditorPathKey(target.tokens)!==outlineEditorPathKey(location.tokens)){setIssueFocus(null);setLocationMessage('原问题未对应当前版本的可靠位置，请重新核对原记录。');return;}
+    setOriginal(variant==='candidate');setIssueFocus(Object.freeze({sequence:++locationSequence.current,output:actual,recordKey,variant,issueId,issuePath,location:Object.freeze({...location,tokens:Object.freeze([...location.tokens])})}));setLocationMessage('');
+  };
+  const changeOutput=(next:OutlineOutput)=>{if(disabled||original)return;setIssueFocus(null);setLocationMessage('');setOutput(next);};
+  const restoreFile=(file:OutlineDraftFile,baseline:OutlineDraftSnapshot):boolean=>{
+    const actual=draftBinding.current;
+    if(!p.draftOwner||!actual.active||actual.busy||!actual.canReview||actual.view!==view||actual.view.sourceChanged||actual.view.review!==null||actual.output!==baseline.output||actual.reason!==baseline.reason||actual.assessments!==baseline.assessments||actual.waivers!==baseline.waivers||actual.original!==baseline.original||outlineDraftFileMatch(file,p.draftOwner,actual.view)!=='same_record')return false;
+    const restored=outlineDraftFileSnapshot(file);setReviewDraft({output:restored.output,reason:restored.reason,assessments:restored.assessments,waivers:restored.waivers});setOriginal(restored.original);setIssueFocus(null);setLocationMessage('已恢复本地正文、判断与所有原理由，尚未保存人审；请按当前草稿重新处理实际问题。');return true;
+  };
+  const shownVariant=original||view.review?.status==='rejected'?'candidate':view.review?.status==='reviewed'?'reviewed':'draft';
+  const locateFieldDifference=(path:string,compared:OutlineOutput,variant:'draft'|'reviewed')=>{
+    const binding=locationBinding.current;if(binding.view!==view||binding.output!==output||binding.busy||!binding.active)return;
+    const actual=variant==='reviewed'?view.review?.status==='reviewed'?view.review.output:null:view.review===null?output:null;if(!actual||actual!==compared)return;
+    const location=outlineFieldLocation(actual,path);if(!location){setLocationMessage('此右侧字段没有可靠的原编辑项位置，完整差异仍保留，未选择相似条目。');return;}locate(`field-difference:${path}`,path,location,variant);
+  };
   return <section className="outline-review"><div className="outline-section-heading"><div><span className="outline-kicker">03 / HUMAN REVIEW</span><h2>{base.adaptation.title}</h2></div><span className="outline-seal">{terminal?'审阅留档':'待审阅'}</span></div>
-    <div className="outline-actions"><button type="button" aria-pressed={!original} onClick={()=>setOriginal(false)}>{view.review?.status==='reviewed'?'人改审阅结果':'我的编辑草稿'}</button><button type="button" aria-pressed={original} onClick={()=>setOriginal(true)}>原候选</button></div>
+    <div className="outline-actions"><button type="button" aria-pressed={!original} onClick={()=>{setIssueFocus(null);setOriginal(false);}}>{view.review?.status==='reviewed'?'人改审阅结果':'我的编辑草稿'}</button><button type="button" aria-pressed={original} onClick={()=>{setIssueFocus(null);setOriginal(true);}}>原候选</button></div>
+    {!terminal&&<section className="outline-review-history" aria-label="五件套完整审稿草稿撤回与重做"><div><button type="button" disabled={disabled||p.active===false||pastCount===0} onClick={()=>travelHistory('undo')}>撤回上一步审稿修改</button><button type="button" disabled={disabled||p.active===false||futureCount===0} onClick={()=>travelHistory('redo')}>重做上一步审稿修改</button><span role="status">可撤回 {pastCount} 步 · 可重做 {futureCount} 步</span></div><p>最近 20 步完整保留正文、抽离判断、判断理由、全部豁免与拒绝理由。继续修改会清除旧重做分支；载入文件算一步，查看方式和定位单独保留。切记录后恢复当前草稿，历史重新开始。</p></section>}
+    {p.draftOwner&&!terminal&&<OutlineDraftFilePane owner={p.draftOwner} view={view} snapshot={{...latest.current,original}} active={p.active!==false} blocked={!!p.busy} editable={!disabled} onRestore={restoreFile}/>}
+    {p.exportScope&&<OutlineRecordExportPane key={JSON.stringify([p.exportScope.tenantId,p.exportScope.projectKey,view.runId,view.candidate!.digest,view.review?.digest??null])} scope={p.exportScope} view={view} active={p.active!==false} blocked={!!p.busy}/>}
+    <OutlineFieldComparePane view={view} draft={output} active={p.active!==false} busy={!!p.busy} onLocate={locateFieldDifference}/>
+    <OutlineEmotionCurvePane output={shown} variant={shownVariant} lowEmotionBelow={view.brief.thresholds.lowEmotionBelow} interactive={p.active!==false&&!p.busy}/>
+    <OutlineAblationEvidencePane output={shown} variant={shownVariant} genreNames={genres} interactive={p.active!==false&&!p.busy}/>
+    <OutlineSeasonEnginePane output={shown} variant={shownVariant} interactive={p.active!==false&&!p.busy}/>
     {view.review&&<p className="outline-audit">{view.review.status==='reviewed'?'已确认':'已拒绝'} · {view.review.actorId} · {view.review.at}{view.review.status==='rejected'?` · ${view.review.reason}`:''}</p>}
-    {view.review?.status==='reviewed'&&<details className="outline-section"><summary>已保存的人审依据</summary>{view.review.ablations.map(item=><p key={item.genre}>{genres[item.genre]} · {item.judgment==='participates'?'参与主线':'仅为标签'}：{item.reason}</p>)}{view.review.report.issues.map(issue=><article className="outline-issue" key={issue.id}><h4>{issue.detail}</h4><small>{issue.path}</small><p>{view.review?.status==='reviewed'?(view.review.waivers.find(waiver=>waiver.issueId===issue.id)?.reason??'已结合独立抽离判断处理。'):''}</p></article>)}</details>}
-    <OutlineEditor output={original?view.candidate!.output:output} source={view.source} onChange={setOutput} disabled={disabled||original}/>
-    {!terminal&&<><section className="outline-section"><h3>逐项审阅</h3><p className="outline-hint">修改后按当前内容重新检查引用和剧作规则。阈值提示由你判断，豁免需要逐项说明理由。</p>
-      {!inspection.valid&&<ul className="outline-issues">{inspection.issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}
+    {view.review?.status==='reviewed'&&<details className="outline-section"><summary>已保存的人审依据</summary>{view.review.ablations.map(item=><p key={item.genre}>{genres[item.genre]} · {item.judgment==='participates'?'参与主线':'仅为标签'}：{item.reason}</p>)}{view.review.report.issues.map(issue=><article className="outline-issue" key={issue.id}><h4>{issue.detail}</h4><small>{issue.path}</small><IssueLocations locations={outlineIssueLocations(view.review!.status==='reviewed'?view.review!.output:shown,issue)} disabled={navigationDisabled} onLocate={location=>locate(issue.id,issue.path,location,'reviewed')}/><p>{view.review?.status==='reviewed'?(view.review.waivers.find(waiver=>waiver.issueId===issue.id)?.reason??'已结合独立抽离判断处理。'):''}</p></article>)}</details>}
+    {locationMessage&&<p className="outline-warning" role="status">{locationMessage}</p>}<OutlineEditor output={shown} source={view.source} onChange={changeOutput} disabled={disabled||original} navigationDisabled={navigationDisabled} {...(issueFocus?.recordKey===recordKey&&issueFocus.output===shown?{issueFocus}:{})}/>
+    {original&&<details className="outline-section"><summary>原候选的规则问题（只读）</summary>{view.candidate!.report.issues.map(issue=><article className="outline-issue" key={issue.id}><h4>{issue.detail}</h4><small>{issue.path}</small><IssueLocations locations={outlineIssueLocations(view.candidate!.output,issue)} disabled={navigationDisabled} onLocate={location=>locate(issue.id,issue.path,location,'candidate')}/></article>)}</details>}
+    {!terminal&&<><section className="outline-section"><h3>当前编辑草稿的逐项审阅</h3><p className="outline-hint">修改后按当前内容重新检查引用和剧作规则。阈值提示由你判断，豁免需要逐项说明理由。{original?'目前正在查看原候选，定位下方问题会明确切回编辑草稿。':''}</p>
+      {!inspection.valid&&<ul className="outline-issues">{inspection.issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}{!inspection.valid&&inspection.locations.map((row,index)=>{const location=outlineIssueLocation(output,row.path);return <div key={`${index}:${row.code}:${row.path}`}><code>{row.path}</code><IssueLocations locations={location?[location]:[]} disabled={navigationDisabled} onLocate={target=>locate(`field:${row.code}:${row.path}`,row.path,target,'draft')}/></div>;})}
       <h3>抽离判断</h3>{view.brief.auxiliaryGenres.length===0&&<p>本简报没有辅助题材，无需抽离判断。</p>}{view.brief.auxiliaryGenres.map(genre=><fieldset key={genre} className="outline-assessment" disabled={disabled}><legend>{genres[genre]}</legend><label className="outline-field"><span>{genres[genre]}是否真正参与主线</span><select aria-label={`${genres[genre]}是否真正参与主线`} value={assessments[genre]?.judgment??''} onChange={event=>setAssessments({...assessments,[genre]:{judgment:event.target.value as 'participates'|'label_only',reason:assessments[genre]?.reason??''}})}><option value="" disabled>请独立判断</option><option value="participates">参与主线，抽离会改变故事</option><option value="label_only">仅为标签，需要明确豁免</option></select></label><TextField label={`${genres[genre]}判断理由`} value={assessments[genre]?.reason??''} onChange={text=>setAssessments({...assessments,[genre]:{judgment:assessments[genre]?.judgment??'',reason:text}})} max={1000} disabled={disabled}/></fieldset>)}
-      {inspection.report?.issues.map(issue=><article className="outline-issue" key={issue.id}><h4>{issue.detail}</h4><small>{issue.path} · {issue.episodeNumbers.length?`第${issue.episodeNumbers.join('、')}集`:'整季'}</small>{(required??[]).some(row=>row.id===issue.id)?<TextField label={`豁免理由：${issue.id}`} value={waivers[issue.id]??''} max={1000} disabled={disabled} onChange={text=>setWaivers({...waivers,[issue.id]:text})}/>:<p className="outline-hint">结合以上抽离判断核对是否需要豁免。</p>}</article>)}
+      {inspection.report?.issues.map(issue=><article className="outline-issue" key={issue.id}><h4>{issue.detail}</h4><small>{issue.path} · {issue.episodeNumbers.length?`第${issue.episodeNumbers.join('、')}集`:'整季'}</small><IssueLocations locations={outlineIssueLocations(output,issue)} disabled={navigationDisabled} onLocate={location=>locate(issue.id,issue.path,location,'draft')}/>{(required??[]).some(row=>row.id===issue.id)?<TextField label={`豁免理由：${issue.id}`} value={waivers[issue.id]??''} max={1000} disabled={disabled} onChange={text=>setWaivers({...waivers,[issue.id]:text})}/>:<p className="outline-hint">结合以上抽离判断核对是否需要豁免。</p>}</article>)}
     </section><div className="outline-actions"><button type="button" className="button primary" disabled={disabled||!decision||original} onClick={()=>{if(decision)p.onConfirm(decision);}}>确认并保存人审</button></div><TextField label="拒绝理由" value={reason} onChange={setReason} max={1000} disabled={disabled}/><button type="button" disabled={disabled||!reason.trim()} onClick={()=>p.onReject(reason)}>拒绝这份候选</button></>}
     {!p.canReview&&<p className="outline-warning">当前账号仅可查看，不能保存人审。</p>}
     <p className="outline-footnote">{p.capabilities?.formalAdoption?'人审与正式候选分别保存，请在下方明确准备并采用。':'正式采用尚未开放。候选、人改内容与审阅记录保存在大纲中，资产清单仅表达规划。'}</p>

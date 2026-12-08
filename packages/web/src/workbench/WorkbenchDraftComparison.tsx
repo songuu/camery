@@ -1,0 +1,35 @@
+import {useEffect,useRef,useState} from 'react';
+import type {WorkbenchDraft} from '@camery/ir/workbench-draft';
+import {compareDraftShotFields,type WorkbenchDraftPreviewPage} from '@camery/ir/workbench-draft-preview';
+import {ApiClient,ApiError,type Identity} from '../api.js';
+
+interface Props{client:ApiClient|null;identity:Identity|null;generation:number;projectId:string;active:boolean;blocked:boolean;draft:WorkbenchDraft}
+type Section='shots'|'read_set';
+type Page={epoch:number;value:WorkbenchDraftPreviewPage;cursors:Array<string|undefined>;index:number};
+const labels={display_no:'显示编号',visual_purpose:'画面目的',action:'动作',planned_seconds:'计划秒数',continuity_break:'连续性断点',production_tier:'制作方式',order_key:'顺序'};
+const states={retired:'正式镜头已退役',no_applied_edit:'没有已应用字段稿',same:'两侧相同',formal_only:'仅正式侧变化',local_only:'仅稿件侧变化',conflict:'两侧冲突'};
+/** Independent read owner: a failed or stale page cannot alter the selected record or any editing workspace. */
+export function WorkbenchDraftComparison({client,identity,generation,projectId,active,blocked,draft}:Props){
+  const key=JSON.stringify([generation,projectId,identity?.tenantId,identity?.userId,draft.draftId,draft.draftRevision,draft.bodyDigest]);
+  const live=useRef({key,client,active,blocked,draft,identity,projectId,epoch:0});if(live.current.key!==key||live.current.client!==client)live.current={key,client,active,blocked,draft,identity,projectId,epoch:live.current.epoch+1};else live.current={...live.current,active,blocked,draft,identity,projectId};
+  const epoch=live.current.epoch,alive=useRef(false),operation=useRef<{controller:AbortController}|null>(null),pageRef=useRef<Page|null>(null),[page,setPage]=useState<Page|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const shown=page?.epoch===epoch?page:null;
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;operation.current?.controller.abort();};},[]);
+  useEffect(()=>{operation.current?.controller.abort();operation.current=null;pageRef.current=null;setPage(null);setBusy(false);setError('');},[epoch]);
+  useEffect(()=>{if(!active||blocked){operation.current?.controller.abort();operation.current=null;setBusy(false);}},[active,blocked]);
+  async function read(section:Section,cursor?:string,cursors:Array<string|undefined>=[undefined],index=0,refresh=false){
+    const now=live.current;if(!alive.current||!now.active||now.blocked||!now.client||!now.identity||operation.current)return;
+    const ticket={controller:new AbortController(),epoch:now.epoch,client:now.client,identity:now.identity,draft:now.draft,projectId:now.projectId};operation.current=ticket;setBusy(true);setError('');
+    const current=()=>alive.current&&operation.current===ticket&&live.current.epoch===ticket.epoch&&live.current.active&&!live.current.blocked&&!ticket.controller.signal.aborted;
+    try{
+      const previous=pageRef.current?.epoch===ticket.epoch?pageRef.current.value:null;
+      const head=!refresh&&previous?previous.current:await ticket.client.getWorkbenchState(ticket.projectId,ticket.controller.signal);if(!current())return;
+      if('projectId'in head&&head.projectId!==ticket.draft.target.projectId)throw new ApiError('BAD_RESPONSE');
+      const value=await ticket.client.previewWorkbenchDraft(ticket.projectId,ticket.draft,{expectedDraftRevision:ticket.draft.draftRevision,bodyDigest:ticket.draft.bodyDigest,expectedSnapshotRevision:head.snapshotRevision,expectedWriteVersion:head.writeVersion,section,limit:20,...(cursor?{cursor}:{})},ticket.identity,ticket.controller.signal);
+      if(!current())return;const next={epoch:ticket.epoch,value,cursors,index};pageRef.current=next;setPage(next);
+    }catch(problem){if(current())setError(problem instanceof ApiError&&['DRAFT_CONFLICT','SNAPSHOT_STALE','WRITE_VERSION_CONFLICT'].includes(problem.code)?'稿件或正式版本已变化。上次比较保留；重新读取完整稿后，再明确刷新比较。':problem instanceof ApiError&&problem.code==='INPUT_LIMIT'?'单个完整比较对象超过页面预算，未截断原正文。':'比较未完成，上次比较与原稿保留。');}
+    finally{if(operation.current===ticket){operation.current=null;if(alive.current)setBusy(false);}}
+  }
+  const disabled=!active||blocked||busy||!client||!identity;
+  return <section aria-label="已保存稿三方比较"><h4>原镜头／已应用稿／当前正式镜头</h4><p>只读比较此服务器修订。未完成输入仍在上方完整正文中，不解释成可提交修改。拆并只展示原范围的真实镜头，不推演新镜、迁移或自动换源。</p><button type="button" disabled={disabled} onClick={()=>{void read('shots',undefined,[undefined],0,true);}}>重新读取正式版本并比较镜头</button><button type="button" disabled={disabled} onClick={()=>{void read('shots');}}>查看同版镜头比较</button><button type="button" disabled={disabled} onClick={()=>{void read('read_set');}}>查看同版读集来源</button>{shown&&<><p>服务器稿修订 {shown.value.draftRevision} · 原快照／写版本 {shown.value.baseline.snapshotRevision}/{shown.value.baseline.writeVersion} → 本次正式快照／写版本 {shown.value.current.snapshotRevision}/{shown.value.current.writeVersion}。这是本次读取时的状态。</p>{shown.value.mergeRange!=='not_applicable'&&<p>原合并选择：{shown.value.mergeRange==='complete'?'范围与模板完整；包含中间镜头':shown.value.mergeRange==='invalid'?'范围尚不可组成有效连续合并':shown.value.mergeRange==='unavailable'?'原读集历史不完整，无法证明中间镜；仅展示可证明的明确目标':'范围或模板未完成'}。未创建合并结果。</p>}{shown.value.section==='shots'?shown.value.items.map(row=><article key={row.pin.id+'/'+row.pin.version}><h5>镜头 {row.original.display_no??row.pin.id} · 原 v{row.pin.version} → {row.current?'正式 v'+row.current.version:'已退役'}</h5>{row.hasRawInput&&<p>此镜有未完成输入，保留在原稿正文中。</p>}<table><thead><tr><th>字段</th><th>原值</th><th>已应用稿</th><th>正式值</th><th>比较</th></tr></thead><tbody>{compareDraftShotFields(row).map(field=><tr key={field.field}><th>{labels[field.field]}</th><td><pre>{JSON.stringify(field.base)}</pre></td><td><pre>{row.local?JSON.stringify(field.local):'无已应用稿'}</pre></td><td><pre>{row.current?JSON.stringify(field.current):'已退役'}</pre></td><td>{states[field.state]}</td></tr>)}</tbody></table><details><summary>此镜完整原体、已应用稿与正式体</summary><pre>{JSON.stringify({original:row.original,local:row.local,current:row.current},null,2)}</pre></details></article>):<table><thead><tr><th>确切来源 pin</th><th>集合</th><th>原基线时当前版本</th><th>本次正式版本</th><th>历史 pin／完整体</th><th>版本变化</th></tr></thead><tbody>{shown.value.items.map(row=><tr key={row.pin.id+'/'+row.pin.version}><td>{row.pin.id} v{row.pin.version}</td><td>{row.collection??'未知'}</td><td>{row.baselineCurrentVersion??'当时不在正式源'}</td><td>{row.currentVersion??'当前不在正式源'}</td><td>{row.historicalPin?'原来已引用历史版本':'原来引用当时当前版本'}／{row.exactPinAvailable?'确切体仍可读':'确切体不可读'}</td><td>{row.changed?'正式版本已变化':'正式版本未变化'}</td></tr>)}</tbody></table>}{shown.value.total===0&&<p>此稿没有此类比较条目。</p>}<nav aria-label="草稿比较分页"><button type="button" disabled={disabled||shown.index===0} onClick={()=>{const index=shown.index-1;void read(shown.value.section,shown.cursors[index],shown.cursors.slice(0,index+1),index);}}>上一页比较</button><span>第 {shown.index+1} 页 · 共 {shown.value.total} 条</span><button type="button" disabled={disabled||!shown.value.nextCursor} onClick={()=>{const cursor=shown.value.nextCursor;if(cursor)void read(shown.value.section,cursor,[...shown.cursors,cursor],shown.index+1);}}>下一页比较</button></nav></>}{busy&&<p role="status">正在只读比较…</p>}{error&&<p role="alert">{error}</p>}</section>;
+}

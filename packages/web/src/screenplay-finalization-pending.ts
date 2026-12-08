@@ -1,0 +1,4 @@
+import {snapshotJson} from '@camery/methods/json';
+import {ScreenplayFinalizeCommandSchema,type ScreenplayFinalizeCommand} from '@camery/ir/screenplay-finalization';
+export interface ScreenplayFinalizationPending{command:ScreenplayFinalizeCommand;episodeId:string;nativeProjectId:string}
+export function exportScreenplayFinalizationPending(projectId:string,entry:ScreenplayFinalizationPending):void{const command=ScreenplayFinalizeCommandSchema.parse(snapshotJson(entry.command,16384)),blob=new Blob([JSON.stringify({schema:'camery.screenplay-finalization-pending/local-v1',projectId,episodeId:entry.episodeId,nativeProjectId:entry.nativeProjectId,command})],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob);try{const link=document.createElement('a');link.href=url;link.download=`screenplay-finalization-${command.applicationId}.json`;link.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}

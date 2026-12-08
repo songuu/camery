@@ -1,0 +1,15 @@
+.quality-launch { margin: 24px; padding: 28px; border: 1px solid var(--line); background: var(--paper); overflow-wrap: anywhere; }
+.quality-launch header > p:first-child { letter-spacing: .13em; font-size: 11px; color: var(--accent); }
+.quality-launch h2 { font-family: var(--serif); font-size: 28px; font-weight: 400; margin: 10px 0; }
+.quality-launch button { margin: 10px 10px 6px 0; }
+.quality-launch details { margin: 16px 0; }
+.quality-launch summary { cursor: pointer; }
+.quality-launch pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 360px; overflow: auto; }
+.quality-launch-fields { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 16px; margin: 22px 0; }
+.quality-launch-fields label { display: grid; gap: 8px; }
+.quality-launch-fields input, .quality-launch-fields select { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px; background: #fffefa; border: 1px solid var(--line); font: inherit; }
+.quality-launch-pending { border-left: 3px solid var(--accent); padding: 4px 0 12px 18px; margin-top: 22px; }
+.quality-launch-warning { color: #903d30; }
+.quality-launch-source { margin: 18px 0; padding: 12px 18px; border-left: 3px solid var(--accent); background: #f0eee2; }
+.quality-launch-receipt { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 14px; }
+@media (max-width: 680px) { .quality-launch { margin: 16px; padding: 18px; } .quality-launch-fields { grid-template-columns: 1fr; } }

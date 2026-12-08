@@ -1,0 +1,7 @@
+.editorial-finding-source{margin-top:14px;border-top:1px solid #c8d0b7;padding:14px;background:#e9eddd;overflow-wrap:anywhere}
+.editorial-finding-source-actions,.editorial-finding-source nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.editorial-finding-source p{font-size:10px;line-height:1.9;color:#68765b}
+.editorial-finding-source pre{max-height:400px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;border:1px solid #cbd3bb;background:#faf9ef;font:15px/1.95 "Songti SC",SimSun,serif}
+.editorial-finding-source mark{background:#e8dba6;color:#35462d}
+.editorial-finding-source nav{font-size:10px;color:#738167;margin-top:14px}
+@media(max-width:700px){.editorial-finding-source{padding:11px}.editorial-finding-source-actions button{width:100%}.editorial-finding-source pre{font-size:14px}}

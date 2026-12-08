@@ -1,0 +1,10 @@
+.blocking-plan-history{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;padding:1rem 1.1rem;margin:1rem 0;border:1px solid #c7bea7;border-left:3px solid #315440;background:#f5f1e6;color:#304335}
+.blocking-plan-history>span{font:11px/1.8 Georgia,"Songti SC",serif;letter-spacing:.1em;margin-right:auto}
+.blocking-plan-history>small{font-size:11px;color:#69715f}
+.blocking-plan-history>p{flex-basis:100%;margin:.15rem 0 0;font-size:12px;line-height:1.7;color:#69715f}
+.blocking-plan-history>button{font:inherit;min-height:2.2rem;padding:.35rem .75rem;border:1px solid #87977f;background:#fffcf3;color:#304335;cursor:pointer}
+.blocking-plan-history>button:disabled{opacity:.5;cursor:default}.blocking-plan-history>button:focus-visible{outline:2px solid #a48740;outline-offset:3px}
+.blocking-plan-view{border-left-color:#436779}.blocking-plan-view>output{font:13px/1.7 Georgia,serif;min-width:3.5rem;text-align:center;color:#436779}
+.blocking-plan-map[data-view-active=true] .blocking-plan-floor{cursor:grab}.blocking-plan-map[data-panning=true],.blocking-plan-map[data-panning=true] :is(circle,rect){cursor:grabbing}
+.blocking-plan-map:focus-visible{outline:2px solid #436779;outline-offset:3px}
+@media(max-width:640px){.blocking-plan-history>span,.blocking-plan-history>small{flex-basis:100%}.blocking-plan-history>button{flex:1}}

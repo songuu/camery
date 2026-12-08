@@ -445,6 +445,9 @@ importers:
       '@camery/model-modes':
         specifier: workspace:*
         version: link:../model-modes
+      '@camery/timeline':
+        specifier: workspace:*
+        version: link:../timeline
       '@camery/versioning':
         specifier: workspace:*
         version: link:../versioning
@@ -488,6 +491,9 @@ importers:
       '@camery/bible':
         specifier: workspace:*
         version: link:../bible
+      '@camery/compliance':
+        specifier: workspace:*
+        version: link:../compliance
       '@camery/durable':
         specifier: workspace:*
         version: link:../durable
@@ -506,6 +512,9 @@ importers:
       '@camery/script':
         specifier: workspace:*
         version: link:../script
+      '@camery/timeline':
+        specifier: workspace:*
+        version: link:../timeline
       '@camery/versioning':
         specifier: workspace:*
         version: link:../versioning
@@ -610,15 +619,24 @@ importers:
       '@camery/bible':
         specifier: workspace:*
         version: link:../bible
+      '@camery/compliance':
+        specifier: workspace:*
+        version: link:../compliance
       '@camery/ingest':
         specifier: workspace:*
         version: link:../ingest
       '@camery/ir':
         specifier: workspace:*
         version: link:../ir
+      '@camery/methods':
+        specifier: workspace:*
+        version: link:../methods
       '@camery/script':
         specifier: workspace:*
         version: link:../script
+      '@camery/timeline':
+        specifier: workspace:*
+        version: link:../timeline
       '@tanstack/react-query':
         specifier: 5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)

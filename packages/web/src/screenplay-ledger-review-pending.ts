@@ -1,0 +1,4 @@
+import {snapshotJson} from '@camery/methods/json';
+import {ScreenplayLedgerReviewCommandSchema,SCREENPLAY_LEDGER_REVIEW_COMMAND_BYTES,type ScreenplayLedgerReviewCommand} from '@camery/ir/screenplay-ledger-review';
+export type ScreenplayLedgerReviewPending=ScreenplayLedgerReviewCommand;
+export function exportScreenplayLedgerReviewPending(projectId:string,entry:ScreenplayLedgerReviewPending):void{const command=ScreenplayLedgerReviewCommandSchema.parse(snapshotJson(entry,SCREENPLAY_LEDGER_REVIEW_COMMAND_BYTES,65536)),blob=new Blob([JSON.stringify({schema:'camery.screenplay-ledger-review-pending/local-v1',projectId,command})],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob);try{const link=document.createElement('a');link.href=url;link.download=`ledger-review-${command.source.candidateId}.json`;link.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}

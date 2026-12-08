@@ -1,0 +1,11 @@
+.compliance-review-coverage{margin:28px 0;padding:23px;border:1px solid #c6c7b1;background:#f3efe3;color:#3d4b35;overflow-wrap:anywhere}
+.compliance-review-coverage header>p{font-size:9px;letter-spacing:2px;color:#8c8063;margin:0 0 7px}
+.compliance-review-coverage h2{font:500 23px/1.7 "Songti SC",SimSun,serif;margin:0 0 16px}
+.compliance-review-coverage>p,.compliance-review-coverage li p{font-size:11px;line-height:1.9}
+.compliance-review-coverage ol{padding-left:24px;margin:20px 0}
+.compliance-review-coverage li{border-top:1px solid #d3ceba;padding:15px 0 20px 7px}
+.compliance-review-coverage h3{font:500 17px/1.8 "Songti SC",SimSun,serif;margin:0 0 9px}
+.compliance-review-coverage details{font-size:10px;margin:12px 0;color:#7b775d}
+.compliance-coverage-actions,.compliance-review-coverage nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11px}
+.compliance-review-coverage nav{padding-top:16px;border-top:1px solid #d3ceba}
+@media(max-width:700px){.compliance-review-coverage{padding:15px}.compliance-review-coverage h2{font-size:20px}.compliance-coverage-actions button{width:100%}}

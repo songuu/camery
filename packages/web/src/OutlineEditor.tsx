@@ -1,9 +1,11 @@
-import {useId,useState,type ReactNode} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import type {OutlineOutput} from '@camery/script/outline/contracts';
 import type {OutlineSourceView} from '@camery/script/outline/http';
+import {outlineEditorPathKey,outlineEditorPathPrefix,outlineIssueLocation,type OutlineEditorPath,type OutlineIssueFocus} from './outline-issue-location.js';
+import {outlineOpeningNames,outlineCliffhangerNames} from './outline-hook-presentation.js';
 
-interface Props {output:OutlineOutput;source:OutlineSourceView;onChange:(next:OutlineOutput)=>void;disabled:boolean}
-type Path=readonly (string|number)[];
+interface Props {output:OutlineOutput;source:OutlineSourceView;onChange:(next:OutlineOutput)=>void;disabled:boolean;issueFocus?:OutlineIssueFocus;navigationDisabled?:boolean}
+type Path=OutlineEditorPath;
 type Row=Record<string,unknown>;
 type Choice={id:string;name:string};
 type Spec={key:string;label:string;kind:'text'|'number'|'boolean'|'enum'|'references'|'reference'|'object'|'rows'|'id';max?:number;min?:number;step?:number|'any';choices?:readonly Choice[];group?:'sources'|'characters'|'beats'|'units'|'episodes'|'genres';fields?:readonly Spec[];create?:()=>unknown;nullable?:boolean;numeric?:boolean};
@@ -38,9 +40,9 @@ const sections:readonly Spec[]=[
   rows('beats','节拍表',[stableId,number('episodeNumber','所属集号'),number('order','集内顺序',1,500),references('characterIds','涉及人物','characters'),text('goal','节拍目标',500),text('conflict','节拍冲突',500),text('turn','转折',500),text('consequence','后果',500),originSpec],()=>({id:fresh('beat'),episodeNumber:1,order:1,characterIds:[],goal:'',conflict:'',turn:'',consequence:'',origin:origin()}),500,1),
   rows('episodes','分集梗概',[
     number('number','集号'),text('title','分集标题',120),text('synopsis','分集梗概',2000),references('beatIds','本集节拍','beats'),
-    object('openingHook','开场钩子',[select('type','钩子类型',[['conflict','冲突'],['mystery','谜团'],['danger','危险'],['identity','身份'],['contrast','反差']]),text('text','钩子内容',500),beatReference,number('estimatedSecond','预计秒数',0,3600)]),
+    object('openingHook','开场钩子',[select('type','钩子类型',Object.entries(outlineOpeningNames)),text('text','钩子内容',500),beatReference,number('estimatedSecond','预计秒数',0,3600)]),
     object('stakes','代价与赌注',[text('text','赌注内容',500),beatReference,number('estimatedSecond','预计秒数',0,3600)]),
-    object('cliffhanger','集末悬念',[select('type','悬念类型',[['life_or_death','生死关头'],['partial_reveal','局部揭晓'],['first_counterattack','首次反击'],['escalation','局势升级'],['identity_near','身份将揭'],['choice','艰难抉择']]),text('text','悬念内容',500),beatReference]),
+    object('cliffhanger','集末悬念',[select('type','悬念类型',Object.entries(outlineCliffhangerNames)),text('text','悬念内容',500),beatReference]),
     number('emotionIntensity','情绪强度',0,10,'any'),{key:'paidBreakpoint',label:'付费卡点',kind:'boolean'},
   ],()=>({number:1,title:'',synopsis:'',beatIds:[],openingHook:{type:'conflict',text:'',beatId:'',estimatedSecond:0},stakes:{text:'',beatId:'',estimatedSecond:0},cliffhanger:{type:'choice',text:'',beatId:''},emotionIntensity:5,paidBreakpoint:false}),100,1),
   rows('assets','资产规划清单',[
@@ -58,7 +60,8 @@ function replacing(value:unknown,path:Path,next:unknown):unknown{
   if(Array.isArray(value))return value.map((item,index)=>index===key?replacing(item,rest,next):item);
   const row=value as Row;return {...row,[key!]:replacing(row[key!],rest,next)};
 }
-interface Context {output:OutlineOutput;source:OutlineSourceView;disabled:boolean;change:(path:Path,next:unknown)=>void}
+interface Context {output:OutlineOutput;source:OutlineSourceView;disabled:boolean;focus:OutlineIssueFocus|null;change:(path:Path,next:unknown)=>void;browsing:()=>void;layoutReady:(focus:OutlineIssueFocus)=>void}
+function focusedClass(base:string,path:Path,ctx:Context):string{return base+(ctx.focus&&outlineEditorPathKey(ctx.focus.location.tokens)===outlineEditorPathKey(path)?' outline-location-target':'');}
 function ownValue(value:unknown,key:string):unknown{
   if(value===null||typeof value!=='object')return undefined;
   const descriptor=Object.getOwnPropertyDescriptor(value,key);return descriptor&&'value' in descriptor?descriptor.value:undefined;
@@ -86,7 +89,7 @@ function choicesFor(spec:Spec,ctx:Context):readonly Choice[]{
 function InputField({spec,value,path,ctx}:{spec:Spec;value:unknown;path:Path;ctx:Context}){
   const inputId=useId();const labelId=`${inputId}-label`;const options=choicesFor(spec,ctx);
   const change=(next:unknown)=>ctx.change(path,next);
-  if(spec.kind==='references')return <ReferenceChoices spec={spec} value={value as readonly (string|number)[]} options={options} disabled={ctx.disabled} onChange={change}/>;
+  if(spec.kind==='references')return <div tabIndex={-1} data-outline-path={outlineEditorPathKey(path)} className={focusedClass('outline-reference-location',path,ctx)}><ReferenceChoices spec={spec} value={value as readonly (string|number)[]} options={options} disabled={ctx.disabled} onChange={change}/></div>;
   let input:ReactNode;
   if(spec.kind==='id')input=<output id={inputId} className="outline-id">{String(value)}</output>;
   else if(spec.kind==='text')input=<textarea id={inputId} aria-labelledby={labelId} value={String(value)} maxLength={spec.max} rows={spec.max&&spec.max<=120?2:3} disabled={ctx.disabled} onChange={event=>change(event.target.value)}/>;
@@ -98,7 +101,7 @@ function InputField({spec,value,path,ctx}:{spec:Spec;value:unknown;path:Path;ctx
       <option value="">{spec.nullable?'不关联人物':'请选择'}</option>{missing&&<option value={selected}>已失效：{selected}</option>}{options.map((option,index)=><option key={`${option.id}:${index}`} value={option.id}>{option.name}</option>)}
     </select>;
   }
-  return <label className={`outline-field${spec.kind==='boolean'?' outline-checkbox':''}`} htmlFor={inputId}><span id={labelId}>{spec.label}</span>{input}</label>;
+  return <label tabIndex={-1} data-outline-path={outlineEditorPathKey(path)} className={focusedClass(`outline-field${spec.kind==='boolean'?' outline-checkbox':''}`,path,ctx)} htmlFor={inputId}><span id={labelId}>{spec.label}</span>{input}</label>;
 }
 function ReferenceChoices({spec,value,options,disabled,onChange}:{spec:Spec;value:readonly (string|number)[];options:readonly Choice[];disabled:boolean;onChange:(next:unknown)=>void}){
   const [search,setSearch]=useState('');const [requested,setPage]=useState(0);
@@ -118,25 +121,33 @@ function Fields({specs,path,ctx}:{specs:readonly Spec[];path:Path;ctx:Context}){
 }
 function FieldNode({spec,path,ctx}:{spec:Spec;path:Path;ctx:Context}){
   const value=valueAt(ctx.output,path);
-  if(spec.kind==='object')return <fieldset className="outline-section"><legend>{spec.label}</legend><Fields specs={spec.fields!} path={path} ctx={ctx}/></fieldset>;
+  if(spec.kind==='object')return <fieldset tabIndex={-1} data-outline-path={outlineEditorPathKey(path)} className={focusedClass('outline-section',path,ctx)}><legend>{spec.label}</legend><Fields specs={spec.fields!} path={path} ctx={ctx}/></fieldset>;
   if(spec.kind==='rows')return <Rows spec={spec} path={path} ctx={ctx} items={value as readonly unknown[]}/>;
   return <InputField spec={spec} path={path} ctx={ctx} value={value}/>;
 }
 function Rows({spec,path,ctx,items}:{spec:Spec;path:Path;ctx:Context;items:readonly unknown[]}){
   const [requested,setPage]=useState(0);const total=Math.max(1,Math.ceil(items.length/5));const page=Math.min(requested,total-1);
+  const announced=useRef<OutlineIssueFocus|null>(null),pathKey=outlineEditorPathKey(path);
+  useEffect(()=>{const focus=ctx.focus;if(!focus||!outlineEditorPathPrefix(path,focus.location.tokens))return;const at=focus.location.tokens[path.length];if(typeof at!=='number'||at>=items.length)return;const target=Math.floor(at/5);if(page!==target){setPage(target);return;}if(announced.current!==focus){announced.current=focus;ctx.layoutReady(focus);}},[ctx.focus,pathKey,page,items.length]);
   const add=()=>{ctx.change(path,[...items,spec.create!()]);setPage(Math.floor(items.length/5));};
   const move=(from:number,to:number)=>{const next=[...items];[next[from],next[to]]=[next[to],next[from]];ctx.change(path,next);setPage(Math.floor(to/5));};
-  return <section className="outline-section"><div className="outline-section-heading"><h3>{spec.label}</h3><span>共 {items.length} 项</span><button type="button" disabled={ctx.disabled||items.length>=spec.max!} onClick={add}>添加{spec.label}</button></div>
+  return <section tabIndex={-1} data-outline-path={pathKey} className={focusedClass('outline-section',path,ctx)}><div className="outline-section-heading"><h3>{spec.label}</h3><span>共 {items.length} 项</span><button type="button" disabled={ctx.disabled||items.length>=spec.max!} onClick={add}>添加{spec.label}</button></div>
     {items.slice(page*5,page*5+5).map((item,offset)=>{const index=page*5+offset;const rowPath=[...path,index];const stable=typeof item==='object'&&item!==null?'id' in item?String(item.id):index:index;
-      return <div className="outline-row" key={stable}><div className="outline-section-heading"><h4>{spec.label} {index+1}</h4><div className="outline-actions"><button type="button" disabled={ctx.disabled||index===0} onClick={()=>move(index,index-1)}>上移{spec.label}</button><button type="button" disabled={ctx.disabled||index===items.length-1} onClick={()=>move(index,index+1)}>下移{spec.label}</button><button type="button" disabled={ctx.disabled||items.length<=(spec.min??0)} onClick={()=>ctx.change(path,items.filter((_,i)=>i!==index))}>删除{spec.label}</button></div></div>
+      return <div tabIndex={-1} data-outline-path={outlineEditorPathKey(rowPath)} className={focusedClass('outline-row',rowPath,ctx)} key={stable}><div className="outline-section-heading"><h4>{spec.label} {index+1}</h4><div className="outline-actions"><button type="button" disabled={ctx.disabled||index===0} onClick={()=>move(index,index-1)}>上移{spec.label}</button><button type="button" disabled={ctx.disabled||index===items.length-1} onClick={()=>move(index,index+1)}>下移{spec.label}</button><button type="button" disabled={ctx.disabled||items.length<=(spec.min??0)} onClick={()=>ctx.change(path,items.filter((_,i)=>i!==index))}>删除{spec.label}</button></div></div>
         {typeof item==='string'?<InputField spec={spec.fields![0]!} value={item} path={rowPath} ctx={ctx}/>:<Fields specs={spec.fields!} path={rowPath} ctx={ctx}/>}</div>;
     })}
     {!items.length&&<p className="outline-hint">暂无条目，可按创作需要添加。</p>}
-    {total>1&&<nav className="outline-pagination" aria-label={`${spec.label}分页`}><button type="button" disabled={page===0} onClick={()=>setPage(page-1)}>上一页</button><span>{page+1} / {total}</span><button type="button" disabled={page===total-1} onClick={()=>setPage(page+1)}>下一页</button></nav>}
+    {total>1&&<nav className="outline-pagination" aria-label={`${spec.label}分页`}><button type="button" disabled={page===0} onClick={()=>{ctx.browsing();setPage(page-1);}}>上一页</button><span>{page+1} / {total}</span><button type="button" disabled={page===total-1} onClick={()=>{ctx.browsing();setPage(page+1);}}>下一页</button></nav>}
   </section>;
 }
 /** Controlled prose and reference edits preserve fields outside the active page; the parent owns validation and human submission. */
-export function OutlineEditor({output,source,onChange,disabled}:Props){
-  const ctx:Context={output,source,disabled,change:(path,next)=>onChange(replacing(output,path,next) as OutlineOutput)};
-  return <div className="outline-editor">{sections.map((spec,index)=><details className="outline-editor-piece" key={spec.key} open={index===0}><summary>{String(index+1).padStart(2,'0')} · {spec.label}</summary><FieldNode spec={spec} path={[spec.key]} ctx={ctx}/></details>)}</div>;
+export function OutlineEditor({output,source,onChange,disabled,issueFocus,navigationDisabled=disabled}:Props){
+  const [openSections,setOpenSections]=useState<ReadonlySet<string>>(()=>new Set([sections[0]!.key])),[dismissed,setDismissed]=useState<OutlineIssueFocus|null>(null),[layoutRevision,setLayoutRevision]=useState(0),root=useRef<HTMLDivElement|null>(null),scrolled=useRef<OutlineIssueFocus|null>(null);
+  const resolved=issueFocus?.output===output?outlineIssueLocation(output,issueFocus.location.tokens.join('.')):null,focus=issueFocus&&issueFocus!==dismissed&&!navigationDisabled&&resolved?.section===issueFocus.location.section&&outlineEditorPathKey(resolved.tokens)===outlineEditorPathKey(issueFocus.location.tokens)?issueFocus:null;
+  const binding=useRef({output,focus,navigationDisabled});binding.current={output,focus,navigationDisabled};
+  const browsing=()=>setDismissed(issueFocus??null);
+  const ctx:Context={output,source,disabled,focus,browsing,layoutReady:actual=>{if(binding.current.focus===actual)setLayoutRevision(value=>value+1);},change:(path,next)=>{browsing();onChange(replacing(output,path,next) as OutlineOutput);}};
+  useEffect(()=>{if(focus)setOpenSections(previous=>previous.has(focus.location.section)?previous:new Set([...previous,focus.location.section]));},[focus]);
+  useEffect(()=>{if(!focus||scrolled.current===focus)return;const frame=requestAnimationFrame(()=>{if(binding.current.focus!==focus||binding.current.output!==focus.output||binding.current.navigationDisabled)return;const node=Array.from(root.current?.querySelectorAll<HTMLElement>('[data-outline-path]')??[]).find(item=>item.dataset['outlinePath']===outlineEditorPathKey(focus.location.tokens));if(!node||node.closest('details')?.open===false)return;scrolled.current=focus;node.focus({preventScroll:true});node.scrollIntoView({block:'center',behavior:'auto'});});return()=>cancelAnimationFrame(frame);},[focus,layoutRevision,openSections]);
+  return <div ref={root} className="outline-editor">{focus&&<aside className="outline-location-notice" role="status"><strong>问题定位：{focus.location.label}</strong><p>{focus.variant==='draft'?'当前编辑草稿':focus.variant==='reviewed'?'已保存人审版本（只读）':'原候选（只读）'} · 原问题路径 <code>{focus.issuePath}</code>。定位不修改或保存内容。</p></aside>}{sections.map((spec,index)=><details className="outline-editor-piece" key={spec.key} open={openSections.has(spec.key)} onToggle={event=>{const open=event.currentTarget.open;setOpenSections(previous=>{if(previous.has(spec.key)===open)return previous;const next=new Set(previous);if(open)next.add(spec.key);else next.delete(spec.key);return next;});}}><summary onClick={browsing}>{String(index+1).padStart(2,'0')} · {spec.label}</summary><FieldNode spec={spec} path={[spec.key]} ctx={ctx}/></details>)}</div>;
 }

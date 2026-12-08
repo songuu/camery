@@ -1,0 +1,9 @@
+.line-comment-history{margin:22px 0;padding:18px 20px;border:1px solid var(--lc-line);border-left:3px solid #99a883;background:#eff0e3}
+.line-comment-history header>p{margin:0 0 7px;font:9px/1.8 Georgia,serif;letter-spacing:1.6px;color:var(--lc-rust)}
+.line-comment-history h3{margin:0 0 12px;font:20px/1.8 "Songti SC","SimSun",serif;font-weight:400}
+.line-comment-history p{font-size:11px;line-height:1.9;overflow-wrap:anywhere}
+.line-comment-history pre{max-height:380px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--lc-line);padding:14px;background:#faf9ef}
+.line-comment-history .line-comment-history-text{font:16px/2 "Songti SC","SimSun",serif}
+.line-comment-history mark{background:#e7dba7;color:#35472d}
+.line-comment-history-actions{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
+@media(max-width:680px){.line-comment-history{padding:14px}.line-comment-history h3{font-size:18px}}

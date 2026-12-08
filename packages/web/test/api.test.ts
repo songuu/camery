@@ -41,6 +41,7 @@ describe('same-origin authenticated source client', () => {
       if(url.endsWith('/batches'))return Response.json({...source,sourceDigest:document.sourceDigest,batchRevision:1,duplicate:false});
       if(url.endsWith('/checkpoint'))return Response.json({offset:3,version:1});
       if(init?.method==='PUT')return Response.json({...source,kind:'script',format:'fountain',sourceDigest:document.sourceDigest,duplicate:false});
+      if(url.includes('/scripts/'))return Response.json({...page,kind:'script'});
       return Response.json(page);
     });
     const client=new ApiClient(token,transport); const controller=new AbortController();

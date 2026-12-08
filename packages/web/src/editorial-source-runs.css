@@ -1,0 +1,18 @@
+.editorial-source-runs{margin:24px 0;padding:25px;border:1px solid #cbd4bf;border-left:3px solid #849a70;background:#eff1e6;color:#354c39;overflow-wrap:anywhere}
+.editorial-source-runs header>p{margin:0;font:10px/1.8 Georgia,serif;letter-spacing:1.6px;color:#99724b}
+.editorial-source-runs h2{margin:8px 0 15px;font:25px/1.7 "Songti SC","SimSun",serif;font-weight:400}
+.editorial-source-runs p{font-size:12px;line-height:1.9}
+.editorial-source-runs-actions,.editorial-source-runs>nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.editorial-source-runs>ul,.editorial-source-runs-warning ul{padding:0;list-style:none}
+.editorial-source-runs>ul>li{padding:19px 0;border-top:1px solid #cbd4bf}
+.editorial-source-runs li>header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline}
+.editorial-source-runs h3{margin:0;font-size:13px;font-weight:500}
+.editorial-source-runs li>header span{font-size:11px;color:#738065}
+.editorial-source-runs code{font:10px/1.8 Consolas,monospace;overflow-wrap:anywhere}
+.editorial-source-run-cycle{padding:10px 14px;margin:12px 0;background:#f8f8f0;border-left:2px solid #c3ceb6}
+.editorial-source-run-cycle .editorial-source-version{font-size:11px;color:#806342}
+.editorial-source-run-cycle .editorial-source-version[data-state=matched]{color:#4c6c3b}
+.editorial-source-run-cycle .editorial-source-version[data-state=not_loaded]{color:#78816d}
+.editorial-source-runs-warning{padding:14px 16px;border-left:2px solid #b09063;background:#ede4d3;color:#805f3f}
+.editorial-source-runs-warning li{padding:6px 0;font-size:11px}
+@media(max-width:680px){.editorial-source-runs{padding:17px}.editorial-source-runs h2{font-size:22px}.editorial-source-runs-actions>button{width:100%}}

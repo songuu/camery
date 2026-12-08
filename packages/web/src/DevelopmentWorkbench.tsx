@@ -1,13 +1,23 @@
-import {useId,useState,type ReactNode} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import type {FoundationOutput,EpisodeOutput} from '@camery/script/contracts';
 import type {DevelopmentCapabilities,DevelopmentBriefView,DevelopmentBriefWrite,DevelopmentBriefList,DevelopmentRunList,DevelopmentRunView,DevelopmentStatus,DevelopmentFoundationConfirm,DevelopmentEpisodesConfirm,DevelopmentRedoOptions} from '@camery/script/http';
 import {DevelopmentBriefWriteSchema} from '@camery/script/http';
 import {developmentDraft,developmentDecision,inspectFoundationDraft,inspectEpisodeDraft,developmentRedoReason} from './development-review-state.js';
 import './development-styles.css';
+import {developmentStageDraftKey,type DevelopmentStageDraft,type DevelopmentReviewMode} from './development-stage-draft.js';
+import {DevelopmentEpisodeMovePane} from './DevelopmentEpisodeMovePane.js';
+import {reorderDevelopmentEpisodes} from './development-episode-order.js';
+import {DevelopmentFieldComparePane} from './DevelopmentFieldComparePane.js';
+import {DevelopmentDraftFilePane,type DevelopmentDraftRestoreBaseline} from './DevelopmentDraftFilePane.js';
+import {developmentDraftFileMatch,type DevelopmentDraftFile,type DevelopmentDraftFileOwner} from './development-draft-file.js';
+import {useDraftHistory} from './draft-history.js';
+import './development-review-history.css';
 type Stage='foundation'|'episodes';
+interface DevelopmentEditDraft{foundation:FoundationOutput|null;episodes:EpisodeOutput|null;reason:string}
 export type BriefFields=Pick<DevelopmentBriefWrite,'idea'|'episodeCount'|'targetSeconds'>;
 type Confirm=DevelopmentFoundationConfirm|DevelopmentEpisodesConfirm;
 export interface DevelopmentWorkbenchProps {
+  active?:boolean|undefined;draftOwner?:DevelopmentDraftFileOwner|undefined;
   capabilities:DevelopmentCapabilities|null;briefs:DevelopmentBriefList|null;runs:DevelopmentRunList|null;savedBrief:DevelopmentBriefView|null;composeVersion:number;
   detail:DevelopmentRunView|null;status:DevelopmentStatus|null;canEdit:boolean;canReview:boolean;busy:string|null;error:string|null;message:string|null;adoption?:ReactNode;
   redoOptions:DevelopmentRedoOptions|null;pendingRedoStages:readonly Stage[];
@@ -21,9 +31,11 @@ function Field({label,value,onChange,max=1000,rows=3,disabled=false}:{label:stri
   // An initial textarea text node must not become part of its label when a saved draft remounts.
   return <label className="development-field" htmlFor={fieldId}><span id={labelId}>{label}</span><textarea id={fieldId} aria-labelledby={labelId} value={value} maxLength={max} rows={rows} onChange={event=>onChange(event.target.value)} disabled={disabled}/></label>;
 }
-function Page<T>({items,children,label}:{items:readonly T[];children:(item:T,index:number)=>ReactNode;label:string}){
-  const [requested,setPage]=useState(0);const total=Math.max(1,Math.ceil(items.length/5));const page=Math.min(requested,total-1);
-  return <><div className="development-items">{items.slice(page*5,page*5+5).map((item,index)=>children(item,page*5+index))}</div>{total>1&&<nav className="development-pagination" aria-label={`${label}分页`}><button type="button" disabled={page===0} onClick={()=>setPage(page-1)}>上一页</button><span>{page+1} / {total}</span><button type="button" disabled={page===total-1} onClick={()=>setPage(page+1)}>下一页</button></nav>}</>;
+interface DevelopmentPageFocus{sequence:number;index:number}
+function Page<T>({items,children,label,focus=null}:{items:readonly T[];children:(item:T,index:number)=>ReactNode;label:string;focus?:DevelopmentPageFocus|null}){
+  const [requested,setPage]=useState<{page:number;focus:DevelopmentPageFocus|null}>({page:0,focus:null}),total=Math.max(1,Math.ceil(items.length/5)),desired=focus!==null&&focus!==requested.focus?Math.floor(focus.index/5):requested.page,page=Math.min(desired,total-1);
+  useEffect(()=>{if(focus!==null)setPage({page:Math.floor(focus.index/5),focus});},[focus]);
+  return <><div className="development-items">{items.slice(page*5,page*5+5).map((item,index)=>children(item,page*5+index))}</div>{total>1&&<nav className="development-pagination" aria-label={`${label}分页`}><button type="button" disabled={page===0} onClick={()=>setPage({page:page-1,focus})}>上一页</button><span>{page+1} / {total}</span><button type="button" disabled={page===total-1} onClick={()=>setPage({page:page+1,focus})}>下一页</button></nav>}</>;
 }
 function References({label,selected,options,onChange,disabled}:{label:string;selected:readonly string[];options:readonly {id:string;name:string}[];onChange:(ids:string[])=>void;disabled:boolean}){
   const missing=selected.filter(id=>!options.some(option=>option.id===id));
@@ -53,8 +65,25 @@ export function FoundationEditor({output,onChange,disabled}:{output:FoundationOu
   </div>;
 }
 export function EpisodesEditor({output,foundation,onChange,disabled}:{output:EpisodeOutput;foundation:FoundationOutput;onChange:(next:EpisodeOutput)=>void;disabled:boolean}){
+  const [lastMove,setLastMove]=useState<{before:EpisodeOutput;after:EpisodeOutput;from:number}|null>(null),[location,setLocation]=useState<{output:EpisodeOutput;page:DevelopmentPageFocus}|null>(null);
+  const owner=useRef({output,disabled,onChange});owner.current={output,disabled,onChange};
+  const sequence=useRef(0),scrolled=useRef<number|null>(null),targetNode=useRef<HTMLElement|null>(null),focused=location?.output===output?location.page:null;
+  useEffect(()=>{
+    // A later edit or whole-draft history step must not resurrect a prior move's undo button or location.
+    setLastMove(before=>before&&before.after!==output?null:before);setLocation(before=>before&&before.output!==output?null:before);
+  },[output]);
+  useEffect(()=>{if(disabled||!focused||scrolled.current===focused.sequence||!targetNode.current)return;scrolled.current=focused.sequence;targetNode.current.focus({preventScroll:true});targetNode.current.scrollIntoView({block:'center',behavior:'auto'});},[focused,disabled]);
+  const moveEpisode=(from:number,to:number,expected:EpisodeOutput):boolean=>{
+    const actual=owner.current;if(actual.disabled||actual.output!==output||actual.output!==expected||actual.onChange!==onChange)return false;
+    const plan=reorderDevelopmentEpisodes(output,from,to);if(!plan)return false;
+    onChange(plan.output);setLastMove({before:output,after:plan.output,from});setLocation({output:plan.output,page:{sequence:++sequence.current,index:to}});return true;
+  };
+  const undoMove=()=>{
+    const actual=owner.current;if(actual.disabled||!lastMove||actual.output!==lastMove.after||actual.output!==output||actual.onChange!==onChange)return;
+    onChange(lastMove.before);setLocation({output:lastMove.before,page:{sequence:++sequence.current,index:lastMove.from}});setLastMove(null);
+  };
   const characters=foundation.characters.map((c,index)=>({id:c.id,name:`人物 ${index+1} · ${c.name}（${{protagonist:'主角',antagonist:'对抗者',supporting:'配角'}[c.function]}）`}));const rules=foundation.world.rules.map((r,index)=>({id:r.id,name:`规则 ${index+1} · ${r.text.slice(0,24)}`}));
-  return <Section title="分集地图" action={<button type="button" disabled={disabled||output.episodes.length>=100} onClick={()=>onChange({episodes:[...output.episodes,{number:output.episodes.length+1,title:'',summary:'',goal:'',conflict:'',turn:'',ending:'',characterIds:[],ruleIds:[]}]})}>添加一集</button>}><Page items={output.episodes} label="分集">{(episode,index)=>{const update=(patch:Partial<typeof episode>)=>onChange({episodes:changed(output.episodes,index,{...episode,...patch})});return <article key={index} className="development-row"><div className="development-episode-heading"><h4>第 {episode.number} 集</h4><label className="development-field"><span>集号</span><input type="number" min={1} max={100} value={episode.number} disabled={disabled} onChange={event=>update({number:Number(event.target.value)})}/></label></div>{([{field:'title',label:'分集标题',max:120,rows:1},{field:'summary',label:'分集梗概',max:1200,rows:4},{field:'goal',label:'本集目标',max:500,rows:2},{field:'conflict',label:'本集冲突',max:500,rows:2},{field:'turn',label:'转折',max:500,rows:2},{field:'ending',label:'收尾与悬念',max:500,rows:2}] as const).map(({field,label,max,rows})=><Field key={field} label={label} max={max} rows={rows} value={episode[field]} disabled={disabled} onChange={value=>update({[field]:value})}/>)}<References label="本集人物" selected={episode.characterIds} options={characters} disabled={disabled} onChange={characterIds=>update({characterIds})}/><References label="本集规则" selected={episode.ruleIds} options={rules} disabled={disabled} onChange={ruleIds=>update({ruleIds})}/><button type="button" disabled={disabled||output.episodes.length===1} onClick={()=>onChange({episodes:output.episodes.filter((_,i)=>i!==index)})}>删除本集</button></article>;}}</Page></Section>;
+  return <Section title="分集地图" action={<button type="button" disabled={disabled||output.episodes.length>=100} onClick={()=>onChange({episodes:[...output.episodes,{number:output.episodes.length+1,title:'',summary:'',goal:'',conflict:'',turn:'',ending:'',characterIds:[],ruleIds:[]}]})}>添加一集</button>}>{lastMove?.after===output&&<p className="development-episode-order-notice" role="status">分集顺序和集号已在本地调整，尚未保存审阅决定。<button type="button" disabled={disabled} onClick={undoMove}>撤回本次顺序调整</button></p>}<Page items={output.episodes} label="分集" focus={focused}>{(episode,index)=>{const update=(patch:Partial<typeof episode>)=>onChange({episodes:changed(output.episodes,index,{...episode,...patch})});return <article key={index} className="development-row" ref={focused?.index===index?targetNode:undefined} tabIndex={focused?.index===index?-1:undefined} data-development-episode-moved={focused?.index===index?true:undefined} aria-current={focused?.index===index?'location':undefined}><div className="development-episode-heading"><h4>第 {episode.number} 集</h4><label className="development-field"><span>集号</span><input type="number" min={1} max={100} value={episode.number} disabled={disabled} onChange={event=>update({number:Number(event.target.value)})}/></label></div>{([{field:'title',label:'分集标题',max:120,rows:1},{field:'summary',label:'分集梗概',max:1200,rows:4},{field:'goal',label:'本集目标',max:500,rows:2},{field:'conflict',label:'本集冲突',max:500,rows:2},{field:'turn',label:'转折',max:500,rows:2},{field:'ending',label:'收尾与悬念',max:500,rows:2}] as const).map(({field,label,max,rows})=><Field key={field} label={label} max={max} rows={rows} value={episode[field]} disabled={disabled} onChange={value=>update({[field]:value})}/>)}<References label="本集人物" selected={episode.characterIds} options={characters} disabled={disabled} onChange={characterIds=>update({characterIds})}/><References label="本集规则" selected={episode.ruleIds} options={rules} disabled={disabled} onChange={ruleIds=>update({ruleIds})}/><DevelopmentEpisodeMovePane output={output} index={index} disabled={disabled} onMove={moveEpisode}/><button type="button" disabled={disabled||output.episodes.length===1} onClick={()=>onChange({episodes:output.episodes.filter((_,i)=>i!==index)})}>删除本集</button></article>;}}</Page></Section>;
 }
 function BriefComposer({saved,capabilities,canEdit,busy,onSave,onStart}:{saved:DevelopmentBriefView|null;capabilities:DevelopmentCapabilities|null;canEdit:boolean;busy:boolean;onSave:(fields:BriefFields)=>void;onStart:()=>void}){
   const [idea,setIdea]=useState(saved?.brief.idea??'');const [episodeCount,setEpisodeCount]=useState(saved?.brief.episodeCount??10);const [targetSeconds,setSeconds]=useState(saved?.brief.targetSeconds??120);
@@ -62,21 +91,49 @@ function BriefComposer({saved,capabilities,canEdit,busy,onSave,onStart}:{saved:D
   const unchanged=!!saved&&saved.brief.idea===idea&&saved.brief.episodeCount===episodeCount&&saved.brief.targetSeconds===targetSeconds;
   return <section className="development-composer"><div className="development-kicker">01 / 创意起点 {saved&&<span>已保存 · 修订 {saved.brief.revision}</span>}</div><h2>给故事一个开始。</h2><p>先保存创意，再启动两阶段开发。每个关键节点，都由你决定。</p><form onSubmit={event=>{event.preventDefault();if(valid&&!busy&&canEdit)onSave({idea,episodeCount,targetSeconds});}}><Field label="一句话创意" value={idea} max={2000} rows={4} disabled={!canEdit||busy} onChange={setIdea}/><div className="development-grid"><label className="development-field"><span>规划集数</span><input type="number" min={1} max={100} value={episodeCount} disabled={!canEdit||busy} onChange={event=>setEpisodeCount(Number(event.target.value))}/></label><label className="development-field"><span>每集规划时长（秒）</span><input type="number" min={1} max={3600} value={targetSeconds} disabled={!canEdit||busy} onChange={event=>setSeconds(Number(event.target.value))}/></label></div><div className="development-actions"><button className="button subtle" type="submit" disabled={!valid||busy||!canEdit||unchanged}>{saved?'保存创意新修订':'保存创意'}</button><button className="button primary" type="button" disabled={!unchanged||busy||!canEdit||!capabilities?.canStart} onClick={onStart}>{saved?'开始新的两阶段开发':'先保存，再开始'}</button></div></form>{!unchanged&&saved&&<p className="development-hint">创意有未保存修改，请先保存后再开始开发。</p>}{!capabilities?.canStart&&<p className="development-hint">尚未配置文本模型。你仍可保存创意，并恢复查看已有内容。</p>}{!canEdit&&<p className="development-hint">当前项目权限允许查看，保存与开始开发需创作权限。</p>}{capabilities?.budget&&<small className="development-budget">每次两阶段开发的规划上限：{capabilities.budget.tokens.toLocaleString('zh-CN')} tokens · {(capabilities.budget.costMicros/1e6).toLocaleString('zh-CN',{maximumFractionDigits:6})} {capabilities.budget.currency}</small>}</section>;
 }
-function StageReview({stage,detail,canReview,busy,onConfirm,onReject}:{stage:Stage;detail:DevelopmentRunView;canReview:boolean;busy:boolean;onConfirm:DevelopmentWorkbenchProps['onConfirm'];onReject:DevelopmentWorkbenchProps['onReject']}){
-  const record=detail[stage];const candidate=record.candidate;const review=record.review;const [mode,setMode]=useState<'original'|'review'>('review');const [reason,setReason]=useState('');
-  const [foundation,setFoundation]=useState<FoundationOutput|null>(()=>stage==='foundation'&&candidate?developmentDraft(detail.foundation.review?.status==='reviewed'?detail.foundation.review.output:detail.foundation.candidate!.output):null);
-  const [episodes,setEpisodes]=useState<EpisodeOutput|null>(()=>stage==='episodes'&&candidate?developmentDraft(detail.episodes.review?.status==='reviewed'?detail.episodes.review.output:detail.episodes.candidate!.output):null);
+function StageReview({stage,detail,canReview,busy,onConfirm,onReject,drafts,owner,active}:{stage:Stage;detail:DevelopmentRunView;canReview:boolean;busy:boolean;onConfirm:DevelopmentWorkbenchProps['onConfirm'];onReject:DevelopmentWorkbenchProps['onReject'];drafts:Map<string,DevelopmentStageDraft>;owner:DevelopmentDraftFileOwner|undefined;active:boolean}){
+  const record=detail[stage],candidate=record.candidate,review=record.review,draftKey=developmentStageDraftKey(detail,stage);
+  const remember=!!candidate&&!review&&!(stage==='foundation'&&detail.origin?.foundation),cached=remember?drafts.get(draftKey):undefined;
+  const [restored]=useState(()=>cached?.stage===stage),[mode,setMode]=useState<DevelopmentReviewMode>(()=>cached?.stage===stage?cached.mode:'review');
+  const {draft:editDraft,setDraft:setEditDraft,undo:undoDraft,redo:redoDraft,pastCount,futureCount}=useDraftHistory<DevelopmentEditDraft>(()=>({
+    foundation:stage==='foundation'&&candidate?developmentDraft(cached?.stage==='foundation'?cached.output:detail.foundation.review?.status==='reviewed'?detail.foundation.review.output:detail.foundation.candidate!.output):null,
+    episodes:stage==='episodes'&&candidate?developmentDraft(cached?.stage==='episodes'?cached.output:detail.episodes.review?.status==='reviewed'?detail.episodes.review.output:detail.episodes.candidate!.output):null,
+    reason:cached?.stage===stage?cached.reason:'',
+  }));
+  const {foundation,episodes,reason}=editDraft;
+  const setFoundation=(foundation:FoundationOutput)=>setEditDraft(before=>({...before,foundation})),setEpisodes=(episodes:EpisodeOutput)=>setEditDraft(before=>({...before,episodes})),setReason=(reason:string)=>setEditDraft(before=>({...before,reason}));
+  const latest=useRef<DevelopmentStageDraft|null>(null);
+  latest.current=stage==='foundation'&&foundation?{stage,output:foundation,reason,mode}:stage==='episodes'&&episodes?{stage,output:episodes,reason,mode}:null;
+  const fileOwner=useRef({stage,detail,foundation,episodes,reason,mode,canReview,busy,active});fileOwner.current={stage,detail,foundation,episodes,reason,mode,canReview,busy,active};
+  const historyOwner=useRef({stage,detail,draft:editDraft,canReview,busy,active});historyOwner.current={stage,detail,draft:editDraft,canReview,busy,active};
+  // Only this keyed project/session owns the map. Incomplete local inputs are retained verbatim.
+  useEffect(()=>()=>{if(remember&&latest.current)drafts.set(draftKey,latest.current);},[draftKey,drafts,remember]);
   const upstream=detail.foundation.review?.status==='reviewed'?detail.foundation.review.output:detail.foundation.candidate?.output;
   if(!candidate)return <section className="development-stage-empty"><span>{stage==='foundation'?'02':'03'}</span><h3>{stage==='foundation'?'设定与主线':'分集地图'}</h3><p>{stage==='foundation'?'启动开发后，世界观、人物与主线将在这里等待审阅。':'确认设定后，系统才会继续生成分集。'}</p></section>;
   const inherited=stage==='foundation'&&!!detail.origin?.foundation;
   const editable=canReview&&!inherited&&!review&&!detail.sourceChanged&&!busy&&detail.state!=='reconciling';
+  const travelHistory=(direction:'undo'|'redo')=>{
+    const actual=historyOwner.current;
+    if(!editable||!actual.active||actual.busy||!actual.canReview||actual.stage!==stage||actual.detail!==detail||actual.draft!==editDraft||(direction==='undo'?pastCount===0:futureCount===0))return;
+    if(direction==='undo')undoDraft(editDraft);else redoDraft(editDraft);setMode('review');
+  };
   const draft=stage==='foundation'?foundation:episodes;
   const inspection=stage==='foundation'?inspectFoundationDraft(draft):upstream?inspectEpisodeDraft(draft,detail.brief,upstream):{valid:false,issues:['缺少已审阅设定。'],bytes:0,limit:65536};
   const decision=draft&&upstream?developmentDecision(stage,candidate.digest,draft,detail.brief,upstream):null;
+  const restoreFile=(file:DevelopmentDraftFile,expected:DevelopmentDraftRestoreBaseline):boolean=>{
+    const actual=fileOwner.current,output=actual.stage==='foundation'?actual.foundation:actual.episodes;
+    if(!owner||!actual.active||actual.busy||!actual.canReview||actual.detail!==detail||actual.stage!==stage||actual.detail.sourceChanged||actual.detail.state==='reconciling'||output!==expected.output||actual.reason!==expected.reason||actual.mode!==expected.mode||developmentDraftFileMatch(file,owner,actual.detail,actual.stage)!=='same_stage')return false;
+    const restored=structuredClone(file.snapshot);if(restored.stage!==stage)return false;
+    if(restored.stage==='foundation')setEditDraft({foundation:restored.output,episodes:null,reason:restored.reason});else setEditDraft({foundation:null,episodes:restored.output,reason:restored.reason});setMode(restored.mode);return true;
+  };
   return <section className="development-stage"><div className="development-stage-heading"><div><p className="development-kicker">{stage==='foundation'?'02 / 设定与主线':'03 / 分集地图'}</p><h2>{stage==='foundation'?'让世界与人物站稳。':'让每一集向前走。'}</h2></div><span className="development-seal">{review?.status==='reviewed'?'已审阅':review?.status==='rejected'?'已拒绝':'待审阅'}</span></div>
     <div className="development-tabs" aria-label="查看阶段内容"><button type="button" aria-pressed={mode==='review'} onClick={()=>setMode('review')}>{review?.status==='reviewed'?'已保存的审阅':'编辑审阅'}</button><button type="button" aria-pressed={mode==='original'} onClick={()=>setMode('original')}>原始候选</button></div>
+    {!review&&!inherited&&<section className="development-review-history" aria-label={`${stage==='foundation'?'设定':'分集'}完整草稿撤回与重做`}><div><button type="button" disabled={!editable||!active||pastCount===0} onClick={()=>travelHistory('undo')}>撤回上一步阶段修改</button><button type="button" disabled={!editable||!active||futureCount===0} onClick={()=>travelHistory('redo')}>重做上一步阶段修改</button><span role="status">可撤回 {pastCount} 步 · 可重做 {futureCount} 步</span></div><p>此原阶段保留最近 20 步完整正文、引用和拒绝理由。继续编辑清除旧重做分支；载入草稿文件算一步，候选查看方式单独保留。切记录或上游变化后历史重新开始。</p></section>}
+    {restored&&!review&&<p className="development-inherited" role="status">已恢复本会话中这一原运行、原阶段的未保存草稿与拒绝理由，尚未保存为人审记录。{mode==='original'?'当前查看原候选，可切回编辑审阅继续修改。':''}</p>}
     {review&&<p className="development-audit">{review.status==='reviewed'?'审阅':'拒绝'}记录：{review.actorId} · {new Date(review.at).toLocaleString('zh-CN')}{review.status==='rejected'&&` · ${review.reason}`}</p>}
     {inherited&&<p className="development-inherited">沿用生成来源 {detail.origin!.foundation!.runId} 的已审阅设定。原始候选和上方审阅记录保持不变，此处不产生新的批准。</p>}
+    {owner&&!review&&!inherited&&latest.current&&<DevelopmentDraftFilePane owner={owner} detail={detail} snapshot={latest.current} active={active} blocked={busy} editable={editable} onRestore={restoreFile}/>}
+    <DevelopmentFieldComparePane detail={detail} stage={stage} draft={draft} busy={busy}/>
     {stage==='foundation'&&foundation&&<FoundationEditor output={mode==='original'?detail.foundation.candidate!.output:foundation} onChange={setFoundation} disabled={mode==='original'||!editable}/>}
     {stage==='episodes'&&episodes&&upstream&&<EpisodesEditor output={mode==='original'?detail.episodes.candidate!.output:episodes} foundation={upstream} onChange={setEpisodes} disabled={mode==='original'||!editable}/>}
     {!review&&!inherited&&<div className="development-review-footer"><small>{inspection.bytes.toLocaleString('zh-CN')} / {inspection.limit.toLocaleString('zh-CN')} 字节 · 修改会保留为独立审阅记录</small>{inspection.issues.length>0&&<ul className="development-issues">{inspection.issues.map(issue=><li key={issue}>{issue}</li>)}</ul>}<button className="button primary" type="button" disabled={!editable||!decision} onClick={()=>{if(decision)onConfirm(stage,decision);}}>{stage==='foundation'?'确认设定并生成分集':'确认分集审阅'}</button>{stage==='foundation'&&<p className="development-hint">确认后将使用本次开发已授权的预算，继续生成分集。</p>}<Field label="拒绝原因" value={reason} max={1000} rows={2} disabled={!canReview||busy} onChange={setReason}/><button type="button" disabled={!canReview||busy||!reason.trim()||reason.includes('\0')||!reason.isWellFormed()} onClick={()=>onReject(stage,reason)}>拒绝此阶段候选</button></div>}
@@ -96,6 +153,7 @@ function RedoPanel({detail,options,pending,canRun,busy,onRedo}:{detail:Developme
     })}</div>{!canRun&&<p className="development-hint">重做会创建新的生成任务，需要项目创作权限。</p>}</section>;
 }
 export function DevelopmentWorkbench(props:DevelopmentWorkbenchProps){
+  const stageDrafts=useRef(new Map<string,DevelopmentStageDraft>());
   const {capabilities,briefs,runs,savedBrief,detail,status,busy}=props;const current=status??detail;
   return <main className="development-workbench"><header className="development-header"><div><p className="development-kicker">CAMERY / ORIGINAL DEVELOPMENT</p><h1>原创开发</h1><p>从一个念头，到可继续写作的故事。</p></div><div className="development-actions"><button type="button" onClick={props.onRefresh} disabled={!!busy}>刷新记录</button><button type="button" onClick={props.onNew} disabled={!!busy}>新创意</button></div></header>
     {busy&&<p className="development-notice" role="status">{busy}</p>}{props.error&&<p className="development-notice development-error" role="alert">{props.error}</p>}{props.message&&<p className="development-notice" role="status">{props.message}</p>}
@@ -103,7 +161,7 @@ export function DevelopmentWorkbench(props:DevelopmentWorkbenchProps){
       <div className="development-manuscript"><BriefComposer key={`${props.composeVersion}:${savedBrief?.brief.briefId??'new'}:${savedBrief?.brief.revision??0}`} saved={savedBrief} capabilities={capabilities} canEdit={props.canEdit} busy={!!busy} onSave={props.onSave} onStart={props.onStart}/>
         {detail&&<><section className="development-run-heading"><p className="development-kicker">当前开发 / {detail.runId}</p><h2>{detail.brief.idea}</h2><div className="development-run-meta"><span>创意修订 {detail.brief.revision}</span><span>{detail.brief.episodeCount} 集 × {detail.brief.targetSeconds} 秒</span><strong>{current&&stateNames[current.state]}</strong></div><button type="button" disabled={!!busy} onClick={()=>props.onOpenBrief(detail.brief.briefId)}>载入此创意的最新修订</button>{detail.origin&&<aside className="development-lineage"><p>来源分支：<button type="button" disabled={!!busy} onClick={()=>props.onOpenRun(detail.origin!.sourceRunId)}>{detail.origin.sourceRunId}</button> · 发起者 {detail.origin.actorId}</p><p>{detail.origin.stage==='episodes'?'本次只重做分集，设定沿用已审阅来源。':'本次重新开发设定与分集。'}本分支需新生成：{detail.origin.affectedStages.map(stage=>stage==='foundation'?'设定':'分集').join('、')}。</p><p>旧分支仍保留为历史记录，不会被覆盖；正式采用后的影响由正式版本决定。</p></aside>}{current?.sourceChanged&&<p className="development-warning">创意已更新。这份历史结果仍可查看，但不能首次确认；请载入最新创意，开始新的开发。</p>}{current?.state==='reconciling'&&<p className="development-warning">模型结果尚不明确，请由管理员核对原调用。系统不会自动重发，避免重复付费。</p>}{current&&['blocked','failed','cancelled'].includes(current.state)&&<p className="development-warning">此运行已停止。已有结果保留；重做前会重新检查原调用状态与预算，未知结果必须先对账。</p>}</section>
         <RedoPanel detail={detail} options={props.redoOptions} pending={props.pendingRedoStages} canRun={props.canEdit} busy={!!busy} onRedo={props.onRedo}/>
-        <StageReview key={`${detail.runId}:foundation:${detail.foundation.candidate?.digest}:${detail.foundation.review?.digest}`} stage="foundation" detail={{...detail,sourceChanged:current?.sourceChanged??detail.sourceChanged,state:current?.state??detail.state}} canReview={props.canReview} busy={!!busy} onConfirm={props.onConfirm} onReject={props.onReject}/><StageReview key={`${detail.runId}:episodes:${detail.episodes.candidate?.digest}:${detail.episodes.review?.digest}`} stage="episodes" detail={{...detail,sourceChanged:current?.sourceChanged??detail.sourceChanged,state:current?.state??detail.state}} canReview={props.canReview} busy={!!busy} onConfirm={props.onConfirm} onReject={props.onReject}/></>}
+        <StageReview key={developmentStageDraftKey(detail,'foundation')} stage="foundation" detail={{...detail,sourceChanged:current?.sourceChanged??detail.sourceChanged,state:current?.state??detail.state}} drafts={stageDrafts.current} owner={props.draftOwner} active={props.active!==false} canReview={props.canReview} busy={!!busy} onConfirm={props.onConfirm} onReject={props.onReject}/><StageReview key={developmentStageDraftKey(detail,'episodes')} stage="episodes" detail={{...detail,sourceChanged:current?.sourceChanged??detail.sourceChanged,state:current?.state??detail.state}} drafts={stageDrafts.current} owner={props.draftOwner} active={props.active!==false} canReview={props.canReview} busy={!!busy} onConfirm={props.onConfirm} onReject={props.onReject}/></>}
         {props.adoption}
-      </div></div><footer className="development-footnote">故事内容保存在项目中；未保存的编辑只留在当前页面。阶段审阅与正式剧本的采用决定分别保存。</footer></main>;
+      </div></div><footer className="development-footnote">已保存内容留在项目中；未保存的设定、分集与拒绝理由在本会话切换记录时保留。刷新、退出或切换项目后不保留本地草稿。阶段审阅与正式剧本的采用分别决定。</footer></main>;
 }

@@ -1,13 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
 import {useInfiniteQuery,useQuery,useQueryClient} from '@tanstack/react-query';
 import type {DevelopmentBriefView,DevelopmentBriefWrite,DevelopmentStart,DevelopmentFoundationConfirm,DevelopmentEpisodesConfirm,DevelopmentRedo} from '@camery/script/http';
-import {ApiClient,ApiError} from './api.js';
+import {ApiClient,ApiError,type Identity} from './api.js';
 import {DevelopmentWorkbench,type BriefFields} from './DevelopmentWorkbench.js';
 import {developmentRedoKey,developmentRedoRequest} from './development-review-state.js';
 import {DevelopmentAdoptionPane} from './DevelopmentAdoptionPane.js';
-interface Props {client:ApiClient;generation:number;projectId:string;permissions:readonly string[];onFailure:(error:unknown)=>void}
+import type {OutlineSourceSelection} from '@camery/script/outline/http';
+import {outlineHintFromDevelopment} from './outline-navigation.js';
+import {OutlineSourceHandoffPane} from './OutlineSourceHandoffPane.js';
+interface Props {client:ApiClient;generation:number;projectId:string;permissions:readonly string[];onFailure:(error:unknown)=>void;active?:boolean;onOutlineSource?:(source:OutlineSourceSelection)=>void;identity?:Identity|undefined}
 /** A keyed session/project lifetime keeps credentials and drafts in memory and ignores late mutation acknowledgements. */
-export function DevelopmentPane({client,generation,projectId,permissions,onFailure}:Props){
+export function DevelopmentPane({client,generation,projectId,permissions,onFailure,active:visible=true,onOutlineSource,identity}:Props){
   const cache=useQueryClient();const prefix=['development',generation,projectId] as const;
   const [runId,setRunId]=useState<string|null>(null);const [savedBrief,setSavedBrief]=useState<DevelopmentBriefView|null>(null);const [composeVersion,setComposeVersion]=useState(0);
   const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState<string|null>(null);const [message,setMessage]=useState<string|null>(null);
@@ -78,11 +81,13 @@ export function DevelopmentPane({client,generation,projectId,permissions,onFailu
     }catch(problem){if(active(nonce)){failure(problem);await cache.invalidateQueries({queryKey:prefix});}}finally{if(active(nonce))setBusy(null);}
   }
   const pendingRedoStages=detail.data?(['foundation','episodes'] as const).filter(stage=>pendingRedos.current.has(developmentRedoKey(detail.data!,stage))):[];
-  return <DevelopmentWorkbench capabilities={capabilities.data??null} briefs={briefs.data?{items:briefs.data.pages.flatMap(page=>page.items),nextCursor:briefs.data.pages.at(-1)?.nextCursor??null}:null}
+  const outlineHint=outlineHintFromDevelopment(detail.data&&detail.data.runId===runId?detail.data:null,status.data&&status.data.runId===runId?status.data:null);
+  return <><DevelopmentWorkbench capabilities={capabilities.data??null} briefs={briefs.data?{items:briefs.data.pages.flatMap(page=>page.items),nextCursor:briefs.data.pages.at(-1)?.nextCursor??null}:null}
     runs={runs.data?{items:runs.data.pages.flatMap(page=>page.items),nextCursor:runs.data.pages.at(-1)?.nextCursor??null}:null} savedBrief={savedBrief} composeVersion={composeVersion}
-    detail={detail.data??null} status={status.data??null} canEdit={permissions.includes('task:run')} canReview={permissions.includes('candidate:review')} busy={busy??(detail.isFetching&&runId?'正在恢复开发记录':null)} error={error} message={message}
+    active={visible} draftOwner={identity?{tenantId:identity.tenantId,projectKey:projectId,subjectId:identity.userId}:undefined} detail={detail.data??null} status={status.data??null} canEdit={permissions.includes('task:run')} canReview={permissions.includes('candidate:review')} busy={busy??(detail.isFetching&&runId?'正在恢复开发记录':null)} error={error} message={message}
     redoOptions={redo.data??null} pendingRedoStages={pendingRedoStages} onRedo={stage=>{void redoStage(stage);}}
     adoption={capabilities.data&&detail.data&&detail.data.runId===runId&&detail.data.foundation.review?.status==='reviewed'&&detail.data.episodes.review?.status==='reviewed'?(capabilities.data.formalAdoption?<DevelopmentAdoptionPane client={client} generation={generation} projectId={projectId} run={detail.data} onFailure={onFailure}/>:<section className="development-section"><h3>正式剧本</h3><p className="development-hint">本项目尚未启用正式采用。设定与分集的审阅记录已保存。</p></section>):undefined}
     onSave={fields=>{void save(fields);}} onStart={()=>{void start();}} onNew={newBrief} onOpenBrief={id=>{void openBrief(id);}} onOpenRun={openRun} onMoreBriefs={()=>{void briefs.fetchNextPage();}} onMoreRuns={()=>{void runs.fetchNextPage();}} onRefresh={()=>{void refresh();}}
-    onConfirm={(stage,decision)=>{void review(stage,decision);}} onReject={(stage,reason)=>{void review(stage,reason);}}/>;
+    onConfirm={(stage,decision)=>{void review(stage,decision);}} onReject={(stage,reason)=>{void review(stage,reason);}}/>
+    {onOutlineSource&&<OutlineSourceHandoffPane key={JSON.stringify(outlineHint)} client={client} projectId={projectId} hint={outlineHint} active={visible} blocked={!!busy||detail.isFetching||status.isFetching} onContinue={onOutlineSource} onFailure={onFailure}/>}</>;
 }

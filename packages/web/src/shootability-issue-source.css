@@ -1,0 +1,7 @@
+.shoot-issue-source{margin-top:16px;padding:15px;border-top:1px solid #cbd1be;background:#f1f0e4}
+.shoot-issue-source-actions,.shoot-issue-source nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.shoot-issue-source p{font-size:11px;line-height:1.9;overflow-wrap:anywhere}
+.shoot-issue-source pre{max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;border:1px solid #d4d8c5;background:#faf9f0;font:16px/2 "Songti SC","SimSun",serif}
+.shoot-issue-source mark{background:#e8dba6;color:#3b4b32}
+.shoot-issue-source nav{font-size:11px;color:#738065;margin-top:13px}
+@media(max-width:680px){.shoot-issue-source{padding:12px}.shoot-issue-source-actions button{width:100%}}

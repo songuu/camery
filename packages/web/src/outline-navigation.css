@@ -1,0 +1,8 @@
+.outline-source-handoff, .outline-incoming-source { margin: 24px; padding: 24px; border: 1px solid var(--line); background: var(--paper); overflow-wrap: anywhere; }
+.outline-source-handoff h2, .outline-incoming-source h2 { font-family: var(--serif); font-weight: 400; margin: 8px 0 12px; font-size: 26px; }
+.outline-navigation-kicker { color: var(--accent); font-size: 11px; letter-spacing: .14em; }
+.outline-navigation-result { margin-top: 20px; padding-left: 18px; border-left: 3px solid var(--accent); }
+.outline-navigation-digest { font-family: monospace; font-size: 12px; }
+.outline-incoming-source pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.outline-incoming-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 680px) { .outline-source-handoff, .outline-incoming-source { margin: 16px; padding: 18px; } }

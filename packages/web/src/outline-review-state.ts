@@ -5,7 +5,7 @@ import {boundedOutlineSchema,OutlineConfirmSchema} from '@camery/script/outline/
 import type {OutlineConfirm,OutlineRunView} from '@camery/script/outline/http';
 
 export type OutlineDraftInspection={readonly valid:true;readonly issues:readonly string[];readonly bytes:number;readonly limit:number;readonly output:OutlineOutput;readonly report:OutlineCraftReport}|
-  {readonly valid:false;readonly issues:readonly string[];readonly bytes:number;readonly limit:number;readonly output?:undefined;readonly report?:undefined};
+  {readonly valid:false;readonly issues:readonly string[];readonly locations:readonly {readonly path:string;readonly code:string}[];readonly bytes:number;readonly limit:number;readonly output?:undefined;readonly report?:undefined};
 /** Recheck edits against frozen run context; a structural pass never constitutes human approval. */
 export function inspectOutlineDraft(view:OutlineRunView,input:unknown):OutlineDraftInspection{
   const brief=view.brief;const context={episodeCount:brief.episodeCount,targetSeconds:brief.targetSeconds,paidEpisodeNumbers:brief.paidEpisodeNumbers,
@@ -18,7 +18,7 @@ export function inspectOutlineDraft(view:OutlineRunView,input:unknown):OutlineDr
       error.code==='INVALID_REFERENCE'?`引用或条目顺序不正确，请检查 ${error.path}。`:
       error.code==='INCOMPLETE'?`集数、条目或主角参与尚不完整，请检查 ${error.path}。`:
       `请补齐必填字段，并检查字段长度与条目数量（${error.path}）。`:'无法检查五件套字段，请重新载入记录后重试。';
-    return {valid:false,issues:[issue],bytes:0,limit:OUTLINE_BYTES};
+    return {valid:false,issues:[issue],locations:error instanceof OutlineError?[{path:error.path,code:error.code}]:[],bytes:0,limit:OUTLINE_BYTES};
   }
 }
 const Assessments=boundedOutlineSchema(z.array(AblationAssessmentSchema).max(2));

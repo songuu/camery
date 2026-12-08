@@ -1,0 +1,4 @@
+import {snapshotJson} from '@camery/methods/json';
+import {ScreenplayGenerationDeliveryCommandSchema,type ScreenplayGenerationDeliveryCommand} from '@camery/ir/screenplay-generation-delivery';
+export type ScreenplayGenerationDeliveryPending=ScreenplayGenerationDeliveryCommand;
+export function exportScreenplayGenerationDeliveryPending(projectId:string,entry:ScreenplayGenerationDeliveryPending):void{const command=ScreenplayGenerationDeliveryCommandSchema.parse(snapshotJson(entry,32768)),blob=new Blob([JSON.stringify({schema:'camery.screenplay-generation-delivery-pending/local-v1',projectId,command})],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob);try{const link=document.createElement('a');link.href=url;link.download=`screenplay-generation-delivery-${command.runId}.json`;link.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}

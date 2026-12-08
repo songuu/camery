@@ -1,0 +1,18 @@
+.shoot-resource-desk{margin-bottom:36px}
+.shoot-resource-desk .shoot-inventory{margin-bottom:16px}
+.shoot-resource-desk .shoot-inventory button{display:block;margin-top:12px;font-size:10px}
+.shoot-resource-desk .shoot-inventory button[aria-pressed=true]{background:#dce4cf;border-color:#74866a}
+.shoot-resource-list{padding:22px 25px;border:1px solid var(--shoot-line);background:#faf8ee}
+.shoot-resource-list>header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.shoot-resource-list h2{margin:6px 0;font:500 21px/1.5 "Songti SC",SimSun,serif}
+.shoot-resource-list>header>p{font-size:11px;text-align:right;color:var(--shoot-muted)}
+.shoot-resource-list ol{margin:20px 0;padding-left:26px}
+.shoot-resource-list li{border-top:1px solid var(--shoot-line);padding:14px 0 16px 8px;overflow-wrap:anywhere}
+.shoot-resource-list li::marker{font:12px Georgia,serif;color:var(--shoot-muted)}
+.shoot-resource-list li span,.shoot-resource-list li p{font-size:10px;color:var(--shoot-muted)}
+.shoot-resource-list h3{font:500 17px/1.7 "Songti SC",SimSun,serif;white-space:pre-wrap;margin:5px 0}
+.shoot-resource-list dl{display:flex;gap:10px 25px;flex-wrap:wrap;font-size:10px;margin:10px 0 0}
+.shoot-resource-list dt{color:var(--shoot-muted)}
+.shoot-resource-list dd{margin:3px 0 0;font-family:monospace;overflow-wrap:anywhere}
+.shoot-resource-list nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--shoot-muted);border-top:1px solid var(--shoot-line);padding-top:16px}
+@media(max-width:700px){.shoot-resource-list{padding:16px}.shoot-resource-list>header{flex-direction:column;gap:4px}.shoot-resource-list>header>p{text-align:left}.shoot-resource-list dl{flex-direction:column}.shoot-resource-list nav{justify-content:flex-start}}

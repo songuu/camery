@@ -1,0 +1,14 @@
+.shoot-review-runs{border-top:1px solid var(--shoot-line);margin-top:32px;padding-top:28px}
+.shoot-review-runs h2{font:500 25px/1.6 "Songti SC",SimSun,serif;margin:7px 0 15px}
+.shoot-review-runs>p{max-width:850px;font-size:12px;color:var(--shoot-muted);line-height:1.9;overflow-wrap:anywhere}
+.shoot-review-actions,.shoot-review-runs nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.shoot-review-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0}
+.shoot-review-list article{min-width:0;padding:20px;border:1px solid var(--shoot-line);background:#faf8ed;overflow-wrap:anywhere}
+.shoot-review-list article>header{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.shoot-review-list h3{font:14px/1.8 monospace;margin:0}
+.shoot-review-list header span{font-size:10px;color:var(--shoot-muted)}
+.shoot-review-list :is(p,h4){font-size:11px;line-height:1.9}
+.shoot-review-list article>p{color:var(--shoot-muted)}
+.shoot-review-list article section{border-top:1px solid var(--shoot-line);margin-top:14px;padding-top:5px}
+.shoot-review-runs :is(nav,details){font-size:11px;color:var(--shoot-muted);margin-top:18px;overflow-wrap:anywhere}
+@media(max-width:760px){.shoot-review-list{grid-template-columns:minmax(0,1fr)}.shoot-review-runs h2{font-size:22px}.shoot-review-list article>header{flex-direction:column}}

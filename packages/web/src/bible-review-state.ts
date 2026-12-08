@@ -1,6 +1,9 @@
 import { BibleConfirmSchema, boundedBibleSchema, type BibleCandidateView, type BibleConfirm } from '@camery/bible/http';
 
 export type BibleDraft = Omit<BibleConfirm,'candidateDigest'>;
+function unusedBibleGroupId(index:number,used:ReadonlySet<string>):string{
+  let id=`g-${index}`,suffix=0;while(used.has(id))id=`g-${index}-${++suffix}`;return id;
+}
 export function initialBibleDraft(candidate:BibleCandidateView, decision?:BibleConfirm|null):BibleDraft {
   return decision ? {groups:decision.groups.map(group=>({...group,memberIds:[...group.memberIds]})),rejectedEntityIds:[...decision.rejectedEntityIds],
     selectedRelationIds:[...decision.selectedRelationIds],selectedClaimIds:[...decision.selectedClaimIds]} : {
@@ -22,19 +25,26 @@ export function splitBibleGroup(candidate:BibleCandidateView,draft:BibleDraft,id
   const used=new Set(draft.groups.filter(item=>item.id!==id).map(item=>item.id));
   return {...draft,groups:draft.groups.flatMap(item=>item.id!==id?[item]:item.memberIds.map(member=>{
     const index=candidate.entities.findIndex(entity=>entity.id===member);
-    let groupId=`g-${index}`;let suffix=0;
-    while(used.has(groupId))groupId=`g-${index}-${++suffix}`;
+    const groupId=unusedBibleGroupId(index,used);
     used.add(groupId);
     return {id:groupId,name:candidate.entities[index]!.name,memberIds:[member]};
   }))};
+}
+/** Detach one original member without discarding the remaining human name or other identity decisions. */
+export function detachBibleGroupMember(candidate:BibleCandidateView,draft:BibleDraft,groupId:string,memberId:string):BibleDraft{
+  const groups=draft.groups.filter(group=>group.id===groupId),entities=candidate.entities.filter(entity=>entity.id===memberId);
+  const group=groups[0];
+  if(groups.length!==1||!group||group.memberIds.length<2||entities.length!==1||!group.memberIds.includes(memberId)||draft.rejectedEntityIds.includes(memberId))return draft;
+  if(draft.groups.reduce((count,row)=>count+row.memberIds.filter(id=>id===memberId).length,0)!==1)return draft;
+  const index=candidate.entities.findIndex(entity=>entity.id===memberId),id=unusedBibleGroupId(index,new Set(draft.groups.map(row=>row.id)));
+  return {...draft,groups:draft.groups.flatMap(row=>row===group?[{...row,memberIds:row.memberIds.filter(member=>member!==memberId)},{id,name:entities[0]!.name,memberIds:[memberId]}]:[row])};
 }
 export function toggleBibleEntity(candidate:BibleCandidateView,draft:BibleDraft,id:string,keep:boolean):BibleDraft {
   const index=candidate.entities.findIndex(entity=>entity.id===id);
   if (index===-1 || draft.rejectedEntityIds.includes(id)!==keep) return draft;
   if (keep) {
     // Restoring one member must not silently recreate a prior merge.
-    const used=new Set(draft.groups.map(group=>group.id)); let groupId=`g-${index}`;let suffix=0;
-    while (used.has(groupId)) groupId=`g-${index}-${++suffix}`;
+    const groupId=unusedBibleGroupId(index,new Set(draft.groups.map(group=>group.id)));
     return {...draft,rejectedEntityIds:draft.rejectedEntityIds.filter(member=>member!==id),
       groups:[...draft.groups,{id:groupId,name:candidate.entities[index]!.name,memberIds:[id]}]};
   }

@@ -9,8 +9,10 @@ import type {OutlineAction} from './OutlineAdoptionState.js';
 import {decisionReceiptFeedback} from './DevelopmentAdoptionState.js';
 import {FormalProjectBoundary} from './FormalProjectBoundary.js';
 import './outline-adoption.css';
+import {OutlineProductionHandoffPane} from './OutlineProductionHandoffPane.js';
+import type {OutlineProductionSource} from '@camery/ir/outline-production';
 const FormalOutlinePane=lazy(async()=>({default:(await import('./FormalOutlinePane.js')).FormalOutlinePane}));
-interface Props{client:ApiClient;generation:number;projectId:string;identity:Identity;run:OutlineRunView|null;permissions:readonly string[];onFailure:(problem:unknown)=>void;onOpenRun?:(runId:string)=>void}
+interface Props{client:ApiClient;generation:number;projectId:string;identity:Identity;run:OutlineRunView|null;permissions:readonly string[];onFailure:(problem:unknown)=>void;onOpenRun?:(runId:string)=>void;active?:boolean;onProductionSource?:(source:OutlineProductionSource)=>void}
 const statusNames:Record<OutlineCandidate['status'],string>={prepared:'准备待完成',candidate:'待明确采用',adopted:'已正式采用',rejected:'已拒绝',conflicted:'存在冲突',unchanged:'内容相同，无需变更'};
 const texts:Record<string,string>={SCHEMA_UPGRADE_REQUIRED:'请先准备并采用项目结构升级，再准备正式大纲。',PROJECT_BINDING_MISSING:'项目尚未关联正式版本，请由管理员完成关联。',PRINCIPAL_BINDING_MISSING:'当前账号尚未关联正式审阅身份，请由管理员完成关联。',FORBIDDEN:'当前账号没有此操作的权限。',NOT_FOUND:'记录不存在或服务尚未开放，请刷新核对。',SNAPSHOT_STALE:'正式内容已有新修订，请刷新后重新核对。',WRITE_VERSION_CONFLICT:'项目的候选或审阅记录已有更新，请刷新后重新核对。',CONFLICT:'来源或项目已有变化，请刷新后重新核对。',INVALID_INPUT:'本次操作未被接受，请核对内容后重试。',INVALID_REQUEST:'本次操作内容无效，请刷新核对。',INPUT_LIMIT:'本次内容超出支持范围，请联系管理员核对。',PENDING_ACTION:'上次操作尚未确认，请先使用原请求重试。',JOURNAL_CORRUPT:'本标签页的待确认操作记录无法核对。请保留服务器记录，重新打开标签页后核对候选。',JOURNAL_UNAVAILABLE:'无法保留本标签页的操作身份，本次没有发出新操作。请允许标签页存储后重试。',BAD_RESPONSE:'服务回执无法核对。请使用原请求重试，不能据此判断已采用。'};
 function errorText(problem:unknown){return texts[problem instanceof ApiError||problem instanceof OutlineActionJournalError?problem.code:'']??'本次操作结果尚未确认。请使用原请求重试；刷新只读取记录。';}
@@ -22,7 +24,7 @@ export function OutlineAdoptionPane(props:Props){
   if(old.client!==props.client||old.generation!==props.generation||old.projectId!==props.projectId||old.tenantId!==props.identity.tenantId||old.userId!==props.identity.userId||old.runId!==props.run?.runId)context.current={client:props.client,generation:props.generation,projectId:props.projectId,tenantId:props.identity.tenantId,userId:props.identity.userId,runId:props.run?.runId,key:old.key+1};
   return <AdoptionSession key={context.current.key} {...props}/>;
 }
-function AdoptionSession({client,generation,projectId,identity,run,permissions,onFailure,onOpenRun}:Props){
+function AdoptionSession({client,generation,projectId,identity,run,permissions,onFailure,onOpenRun,active=true,onProductionSource}:Props){
   const [journalState]=useState(()=>journalFor(identity,projectId)),journal=journalState.journal;
   const [pending,setPending]=useState<Readonly<OutlineAction>|null>(null),[state,setState]=useState<WorkbenchState|null>(null),[items,setItems]=useState<OutlineCandidateHeader[]>([]),[detail,setDetail]=useState<OutlineCandidate|null>(null);
   const [manuals,setManuals]=useState<WorkbenchCandidateSummary[]>([]),[upgrade,setUpgrade]=useState<OutlineUpgradeCandidate|null>(null),[cursor,setCursor]=useState<string|null>(null),[manualCursor,setManualCursor]=useState<string|null>(null),[all,setAll]=useState(!run);
@@ -85,7 +87,7 @@ function AdoptionSession({client,generation,projectId,identity,run,permissions,o
     }}finally{writing.current=false;if(lifetime.current.current(ticket))setBusy(false);}
   }
   const source=run?outlineAdoptionSource(run):null,blocked=busy||pending!==null||needsRefresh||!journalReady,canWrite=permissions.includes('candidate:write')&&state?.canWrite===true,canReview=permissions.includes('candidate:review')&&state?.canReview===true;
-  const legacy=state&&!['0.7.0-draft','0.8.0-draft'].includes(state.schemaVersion);
+  const legacy=state&&!['0.7.0-draft','0.8.0-draft','0.9.0-draft'].includes(state.schemaVersion);
   const selectedRevision=/^[1-9][0-9]*$/.test(historyRevision)?Number(historyRevision):NaN,validHistory=Number.isSafeInteger(selectedRevision)&&!!state&&selectedRevision<=state.snapshotRevision;
   function showFormal(revision?:number){setFormalRevision(revision);setFormalEpoch(value=>value+1);setFormal(true);}
   function prepare(){if(!blocked&&canWrite&&state&&source&&run&&!legacy)void execute({kind:'prepare',runId:run.runId,command:{applicationId:'outline-adopt-'+crypto.randomUUID(),...source,expectedSnapshotRevision:state.snapshotRevision,expectedWriteVersion:state.writeVersion}});}
@@ -125,6 +127,7 @@ function AdoptionSession({client,generation,projectId,identity,run,permissions,o
       {!detail.canReview&&<p className="outline-hint">当前候选状态或账号身份不允许审阅决定。</p>}
     </section>}
     {detail&&<label className="outline-field"><span>正式候选拒绝理由</span><textarea aria-label="正式候选拒绝理由" value={reason} maxLength={500} rows={3} disabled={busy||!canReview} onChange={event=>setReason(event.target.value)}/></label>}
+    {onProductionSource&&detail?.status==='adopted'&&<OutlineProductionHandoffPane client={client} generation={generation} projectId={projectId} identity={identity} candidate={detail} active={active} blocked={busy||pending!==null||writing.current} captureFence={()=>{if(busy||pending!==null||writing.current)return null;const ticket=lifetime.current.capture();return ticket?()=>lifetime.current.current(ticket)&&!writing.current:null;}} onContinue={onProductionSource} onFailure={onFailure}/>}
     {receipt&&<><button type="button" disabled={busy} onClick={()=>showFormal(receipt.adoption?.to_revision??receipt.snapshotRevision)}>查看回执对应正式修订</button><ReceiptPanel key={receipt.candidateId+':'+receipt.kind+':'+receipt.requestId} client={client} projectId={projectId} receipt={receipt} onFailure={onFailure}/></>}
     {upgradeReceipt&&<aside className="outline-upgrade-receipt"><h3>项目升级操作回执</h3><p>记录状态：{statusNames[upgradeReceipt.status]} · 当时正式修订 {upgradeReceipt.snapshotRevision}</p>{[...upgradeReceipt.issues,...upgradeReceipt.warnings].map((item,index)=><p key={index}>{item.message}<small>{item.where}</small></p>)}</aside>}
     {formal&&<FormalProjectBoundary onClose={()=>setFormal(false)}><Suspense fallback={<p role="status">正在打开正式大纲…</p>}><FormalOutlinePane key={formalEpoch} client={client} generation={generation} projectId={projectId} onFailure={onFailure} onClose={()=>setFormal(false)} {...(formalRevision===undefined?{}:{revision:formalRevision})}/></Suspense></FormalProjectBoundary>}

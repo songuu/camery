@@ -1,0 +1,12 @@
+.rhythm-strip{margin:1.5rem 0;padding:1.5rem;background:#f4f1e6;border:1px solid #c5ccb9;border-radius:8px;color:#263e32}
+.rhythm-strip__eyebrow{font-size:.78rem;letter-spacing:.12em;color:#6d794e}.rhythm-strip fieldset{padding:1rem;margin:1rem 0;border:1px solid #c5ccb9;border-radius:6px}
+.rhythm-strip label{display:block;margin:.75rem 0}.rhythm-strip select,.rhythm-strip input:not([type=file]),.rhythm-strip textarea{display:block;max-width:100%;min-width:min(26rem,100%);margin-top:.3rem;padding:.4rem}.rhythm-strip textarea{min-height:5rem}
+.rhythm-strip__figure{margin:1.25rem 0;padding:1rem;background:#fffcf4;border-bottom:3px solid #738369}.rhythm-strip__figure svg{width:100%;height:auto;min-height:10rem;overflow:visible}.rhythm-strip__figure [role=button]{cursor:pointer;outline:none}.rhythm-strip__figure [role=button]:focus-visible rect{stroke:#132f28;stroke-width:3}.rhythm-strip__figure figcaption{font-size:.85rem;margin-bottom:1rem}
+.rhythm-strip__shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.6rem;padding-left:1.5rem}.rhythm-strip li{padding:.7rem;border-bottom:1px solid #ddd7c5}.rhythm-strip__shots li>button:first-child{display:block;text-align:left;width:100%;margin-bottom:.4rem}.rhythm-strip__shots span,.rhythm-strip__shots small{display:block;margin:.4rem 0}.rhythm-strip small{overflow-wrap:anywhere}
+.rhythm-strip__actions,.rhythm-strip nav{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:1rem 0}.rhythm-strip aside,.rhythm-strip__marker{padding:1rem;margin:.7rem 0;border-left:3px solid #ac8852;background:#eeeadb}.rhythm-strip pre{max-height:32rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}
+.rhythm-strip__navigation{background:#ececde;border-top:3px solid #738369!important}
+.rhythm-strip__navigation button[aria-pressed=true]{border-color:#365e4c;background:#365e4c;color:#fffcf4}
+.rhythm-strip__result>aside{border-left-color:#365e4c}
+.rhythm-strip__result>aside:focus{outline:2px solid #365e4c;outline-offset:3px}
+.rhythm-strip__figure [role=button]:focus-visible circle,.rhythm-strip__figure [role=button]:focus-visible line{stroke:#132f28;stroke-width:3}
+.rhythm-strip__marker button,.rhythm-strip__result section>ul button{margin-block:.5rem}

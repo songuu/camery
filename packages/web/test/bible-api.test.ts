@@ -10,7 +10,7 @@ function data(){
   const f=reviewFixture();const execution={currency:'CNY',limits:{tokens:100,costMicros:0}};
   // A validated fixture is projected on the server; the browser sees the public transport contract only.
   const view=projectBibleRun({run:{tenantId:'tenant',projectId:'project',runId:'run',source:captureSource(f.source),plan:f.plan,method:f.candidate.method,execution:execution as never,digest:'a'.repeat(64),createdAt:f.host.at},records:f.candidate.records,candidate:f.candidate,review:null},true,null);
-  const {current:_current,candidate:_candidate,review:_review,budget:_budget,...status}=view;
+  const {runDigest:_runDigest,current:_current,candidate:_candidate,review:_review,budget:_budget,...status}=view;
   const {state:_state,task:_task,...summary}=status;
   return {f,view,status,summary,page:createSourcePage({documentId:'book',title:'提取时原文',kind:'novel',revision:1,document:f.source.document})};
 }

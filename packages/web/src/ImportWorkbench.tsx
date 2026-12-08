@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { FormEvent, DragEvent } from 'react';
 import type { UploadFormat, WorkbenchProps } from './view-types.js';
 import './styles.css';
+import './source-import-preview.css';
+import {unitNames,warningMessages} from './source-labels.js';
 
 const formats: Readonly<Record<UploadFormat, { label: string; accept: string; description: string }>> = {
   novel: { label: '小说原文', accept: '.txt,text/plain', description: 'TXT · 保留原文，识别章节，接续阅读' },
@@ -9,19 +11,6 @@ const formats: Readonly<Record<UploadFormat, { label: string; accept: string; de
   fountain: { label: 'Fountain 剧本', accept: '.fountain,.txt,text/plain', description: 'Fountain · 识别场景、角色与对白' },
   csv: { label: 'CSV 表格剧本', accept: '.csv,text/csv', description: 'CSV · 识别场景、角色、对白与动作列' },
   tsv: { label: 'TSV 表格剧本', accept: '.tsv,text/tab-separated-values', description: 'TSV · 使用制表符分列的剧本' },
-};
-const unitNames: Readonly<Record<string, string>> = {
-  frontmatter: '前言', chapter: '章节', scene: '场景', action: '动作', character: '角色', dialogue: '对白',
-  parenthetical: '提示', transition: '转场', note: '注释', lyric: '歌词', section: '小节', synopsis: '梗概', title: '标题', unknown: '原文',
-};
-const warningMessages: Readonly<Record<string, string>> = {
-  NO_EXPLICIT_HEADINGS: '没有识别到独立章节标题，已完整保留原文。',
-  NO_SCENES: '尚未识别到明确场景，请核对原文结构。',
-  UNTERMINATED_NOTE: '有一处注释未结束，原始内容已保留。',
-  UNRECOGNIZED_COLUMNS: '部分表头尚未识别，内容仍保留在来源中。',
-  UNKNOWN_ROW_TYPE: '部分行的类型需要人工核对。',
-  DOCX_TEXT_EXTRACTION: 'Word 正文已提取，原始排版不会带入。',
-  DOCX_NON_BODY_CONTENT_NOT_IMPORTED: '页眉、页脚等正文以外的内容未导入。',
 };
 function Arrow({ direction = 'right' }: { direction?: 'left' | 'right' }) {
   return <span aria-hidden="true">{direction === 'left' ? '←' : '→'}</span>;
@@ -43,6 +32,7 @@ export function ImportWorkbench(props: WorkbenchProps) {
   const target = JSON.stringify([props.projectId, page?.documentId ?? '']);
   const append = canAppend && appendTarget === target;
   const file = selection?.projectId === props.projectId && selection.format === props.format ? selection.file : null;
+  const preview = file&&props.sourcePreview?.file===file&&props.sourcePreview.projectId===props.projectId&&props.sourcePreview.format===props.format?props.sourcePreview.value:null;
   const progress = props.progress === null ? null : Math.round(Math.max(0, Math.min(1, props.progress)) * 100);
   function selectFiles(files: FileList | null) {
     if (!files?.length || !uploadAllowed) return;
@@ -127,6 +117,8 @@ export function ImportWorkbench(props: WorkbenchProps) {
             {page.units.some(unit => unit.kind === 'chapter' || unit.kind === 'scene' || unit.kind === 'frontmatter' || unit.kind === 'section') && <nav className="chapter-navigation" aria-label="本段章节与场景">
               {page.units.filter(unit => ['chapter', 'scene', 'frontmatter', 'section'].includes(unit.kind)).map(unit => <button type="button" key={unit.ordinal} disabled={busy} onClick={() => props.onRead(unit.start)}><small>{unitNames[unit.kind]}</small><span>{unit.title || unitNames[unit.kind]}</span></button>)}
             </nav>}
+            {props.sourceDirectory}
+            {props.sourcePreflight}
             <article className="manuscript-paper"><div className="paper-rule" aria-hidden="true" /><pre>{page.excerpt.text}</pre><span className="paper-end" aria-hidden="true">✧</span></article>
             <footer className="reader-controls">
               <div className="reader-pagination"><button type="button" className="button subtle" disabled={busy || page.excerpt.start === 0} onClick={props.onPrevious}><Arrow direction="left" />上一段</button>
@@ -148,12 +140,24 @@ export function ImportWorkbench(props: WorkbenchProps) {
             <p className="format-description">{formats[props.format].description}</p>
             <label className={`file-drop${dragging && uploadAllowed ? ' dragging' : ''}${!uploadAllowed ? ' unavailable' : ''}`} onDragOver={event => { event.preventDefault(); if (uploadAllowed) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
               <input className="file-input" type="file" accept={formats[props.format].accept} disabled={!uploadAllowed} aria-label="选择要导入的文件" onChange={event => { selectFiles(event.target.files); event.target.value = ''; }} />
-              <span className="upload-symbol" aria-hidden="true">↥</span><strong>{file ? file.name : '选择文件，或拖到这里'}</strong><span>{file ? '文件已选择，可开始导入' : '每次导入一个文件'}</span>
+              <span className="upload-symbol" aria-hidden="true">↥</span><strong>{file ? file.name : '选择文件，或拖到这里'}</strong><span>{file ? '文件已选择，可预览结构或开始导入' : '每次导入一个文件'}</span>
             </label>
             {selectionError && <p className="field-error" role="alert">{selectionError}</p>}
             {canAppend && <label className="append-option"><input type="checkbox" checked={append} disabled={!uploadAllowed} onChange={event => setAppendTarget(event.target.checked ? target : null)} /><span>追加到当前小说<small>{page.title || page.documentId}</small></span></label>}
+            {props.onPreview&&<button className="button subtle import-submit" type="button" disabled={!uploadAllowed||!file} onClick={()=>{if(file)props.onPreview?.(file);}}>预览结构（不保存）</button>}
             <button className="button primary import-submit" type="submit" disabled={!uploadAllowed || !file}>{busy ? '正在处理' : append ? '追加当前小说' : '开始导入'} <Arrow /></button>
           </form>
+          {props.novelImportRecovery?.(props.format==='novel'?file:null)}
+          {preview&&<section className="source-import-preview" aria-labelledby="source-preview-title">
+            <h3 id="source-preview-title">导入前结构预览</h3><p>已解析所选文件，尚未保存，也未完成内容审阅。</p>
+            {append&&<p>这里只预览新文件，不包含当前小说。追加结果以实际导入为准。</p>}
+            <p>{preview.totalCharacters.toLocaleString('zh-CN')} 个 UTF-16 字符 · {preview.unitCount.toLocaleString('zh-CN')} 个结构单元</p>
+            <dl>{preview.counts.map(item=><div key={item.kind}><dt>{unitNames[item.kind]}</dt><dd>{item.count.toLocaleString('zh-CN')}</dd></div>)}</dl>
+            <details><summary>开头片段 · {preview.excerpt.end.toLocaleString('zh-CN')} / {preview.totalCharacters.toLocaleString('zh-CN')} 字符</summary><pre>{preview.excerpt.text}</pre></details>
+            <details><summary>前 {preview.firstUnits.length} / {preview.unitCount.toLocaleString('zh-CN')} 个单元</summary><ol>{preview.firstUnits.map(unit=><li key={unit.ordinal}><strong>{unit.title||unitNames[unit.kind]}</strong>{unit.speaker!==null&&<span> · {unit.speaker}</span>}{unit.labelTruncated&&<span>（标签已缩短）</span>}<small>{unitNames[unit.kind]} · [{unit.start}, {unit.end})</small></li>)}</ol></details>
+            {!!preview.warnings.length&&<details open><summary>{preview.warnings.length} 条解析提示</summary><ul>{preview.warnings.map((warning,index)=><li key={`${warning}:${index}`}>{warningMessages[warning]??'请对照原文核对。'} <code>{warning}</code></li>)}</ul></details>}
+            <details><summary>来源摘要</summary><dl className="preview-digests"><dt>原文件 SHA-256</dt><dd>{preview.originalDigest}</dd><dt>提取正文 SHA-256</dt><dd>{preview.sourceDigest}</dd></dl></details>
+          </section>}
           {progress !== null && <div className="upload-progress"><div><span>导入进度</span><strong>{progress}%</strong></div><progress max="100" value={progress} aria-label="导入进度" /></div>}
           {!props.canImport && <p className="role-note">当前角色可阅读来源。导入与追加需要项目编辑权限。</p>}
           <div className="import-note"><span aria-hidden="true">↳</span><p>导入会保留来源和识别结果，<br/>不会直接改写已采用的内容。</p></div>

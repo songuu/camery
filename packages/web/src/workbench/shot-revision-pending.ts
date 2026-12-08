@@ -1,0 +1,23 @@
+import {z} from 'zod';
+import {StoryboardWorkbenchSchema,STORYBOARD_WORKBENCH_BYTES,storyboardWorkbenchMatches} from '@camery/ir/storyboard-workbench';
+import {ShotRevisionCommandSchema,shotRevisionQuery,applyShotRevisionFields,SHOT_REVISION_SHOT_BYTES} from '@camery/ir/shot-revision';
+import {shotRevisionCandidateMatches} from '@camery/ir/shot-revision-match';
+import {WorkbenchStateSchema,WorkbenchCandidateDetailSchema} from '@camery/ir/workbench';
+import {StableId} from '@camery/ir';
+import {jsonEqual} from '@camery/ir/storyboard-native-match';
+import {snapshotJson} from '@camery/methods/json';
+import {ApiError} from '../api.js';
+import {freezeScreenplayPreparation,screenplayPreparationHash} from '../screenplay-prepare-pending.js';
+import {WorkbenchDraftContextSchema} from '@camery/ir/workbench-draft';
+import {assertFieldRange} from './field-range.js';
+
+export const SHOT_REVISION_PENDING_BYTES=12582912;
+const Key=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$(?![\s\S])/);
+const Fields={scope:z.strictObject({tenantId:Key,userId:Key,projectId:Key}),actorId:StableId,baseline:WorkbenchStateSchema,projection:StoryboardWorkbenchSchema,command:ShotRevisionCommandSchema};
+const Pending=z.discriminatedUnion('schema',[z.strictObject({schema:z.literal('camery.shot-revision-pending/local-v1'),...Fields}),z.strictObject({schema:z.literal('camery.shot-revision-pending/local-v2'),...Fields,contextRef:WorkbenchDraftContextSchema})])
+  .refine(value=>{const c=value.command,b=value.baseline,p=value.projection;if(value.schema==='camery.shot-revision-pending/local-v2')try{assertFieldRange(p,value.contextRef,c.edits,null);}catch{return false;}return b.schemaVersion==='0.9.0-draft'&&b.projectKey===value.scope.projectId&&b.projectId===c.expectedProjectId&&b.snapshotRevision===c.expectedSnapshotRevision&&b.writeVersion===c.expectedWriteVersion&&b.actorId===value.actorId&&p.rhythm.source.projectKey===value.scope.projectId&&p.digest===c.projectionDigest&&storyboardWorkbenchMatches(shotRevisionQuery(c),p)&&c.edits.every(edit=>p.rhythm.source.shots.some(row=>row.id===edit.shot.id&&row.version===edit.shot.version&&row.version<Number.MAX_SAFE_INTEGER));});
+export type ShotRevisionPending=z.infer<typeof Pending>;
+export function captureShotRevisionPending(input:unknown):ShotRevisionPending{try{const value=Pending.parse(snapshotJson(input,SHOT_REVISION_PENDING_BYTES,65536));snapshotJson(value.projection,STORYBOARD_WORKBENCH_BYTES,65536);for(const edit of value.command.edits){const before=value.projection.rhythm.source.shots.find(row=>row.id===edit.shot.id)!;snapshotJson(before,SHOT_REVISION_SHOT_BYTES,65536);const after=applyShotRevisionFields(before,edit.fields);snapshotJson(after,SHOT_REVISION_SHOT_BYTES,65536);if(jsonEqual(after,before))throw new Error('unchanged patch');}freezeScreenplayPreparation(value);return value;}catch{throw new ApiError('INVALID_REQUEST');}}
+export async function readShotRevisionPending(bytes:Uint8Array){if(bytes.byteLength>SHOT_REVISION_PENDING_BYTES)throw new ApiError('INPUT_LIMIT');let input:unknown;try{input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new ApiError('INVALID_REQUEST');}const value=captureShotRevisionPending(input),{digest,...body}=value.projection,{digest:rhythmDigest,...rhythmBody}=value.projection.rhythm;let actual:string,inner:string;try{actual=await screenplayPreparationHash(body);inner=await screenplayPreparationHash(rhythmBody);}catch{throw new ApiError('HASH_FAILED');}if(actual!==digest||inner!==rhythmDigest)throw new ApiError('INVALID_REQUEST');return value;}
+export function exportShotRevisionPending(input:ShotRevisionPending){const value=captureShotRevisionPending(input),url=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json;charset=utf-8'}));try{const link=document.createElement('a');link.href=url;link.download=`shot-revision-${value.command.applicationId}.json`;link.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}
+export function captureShotRevisionCandidate(input:unknown,entry:ShotRevisionPending){try{const value=WorkbenchCandidateDetailSchema.parse(snapshotJson(input,983040,65536));if(value.projectKey!==entry.scope.projectId||!shotRevisionCandidateMatches(entry.command,value))throw new Error('candidate binding');for(const difference of value.differences){const edit=entry.command.edits.find(row=>row.shot.id===difference.id)!,before=entry.projection.rhythm.source.shots.find(row=>row.id===difference.id)!;if(!jsonEqual(difference.before,before)||!jsonEqual(difference.after,{...applyShotRevisionFields(before,edit.fields),version:before.version+1}))throw new Error('complete original before/after');}return value;}catch{throw new ApiError('BAD_RESPONSE');}}

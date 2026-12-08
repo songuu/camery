@@ -1,6 +1,18 @@
-import type { SourceList, SourcePage, SourceSummary } from '@camery/ingest/contracts';
+import type { SourceList, SourcePage, SourceSummary,SourceImportPreview,SourcePreflightV1 } from '@camery/ingest/contracts';
+import type {ReactNode} from 'react';
 export type UploadFormat = 'novel' | 'docx' | 'fountain' | 'csv' | 'tsv';
+export interface SourcePreviewSelection {
+  readonly file:File; readonly projectId:string; readonly format:UploadFormat; readonly value:SourceImportPreview;
+}
+export type BibleStartSource = Pick<SourcePage,'documentId'|'title'|'kind'|'revision'|'sourceDigest'|'totalCharacters'> & {
+  readonly preflightSelection?: {readonly unitCount:number;readonly ranges:ReadonlyArray<Readonly<SourcePreflightV1['selectedRanges'][number]>>};
+};
 export interface WorkbenchProps {
+  readonly novelImportRecovery?:((file:File|null)=>ReactNode)|undefined;
+  readonly sourceDirectory?:ReactNode;
+  readonly sourcePreflight?:ReactNode;
+  readonly sourcePreview?:SourcePreviewSelection|null;
+  readonly onPreview?: (file:File)=>void;
   readonly connected: boolean;
   readonly projectId: string;
   readonly projects: readonly { id: string; canImport: boolean }[];

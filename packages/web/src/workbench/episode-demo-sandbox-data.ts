@@ -1,0 +1,10 @@
+import {EpisodeDemoSandboxSchema,prepareEpisodeDemoSandbox,renderEpisodeDemoSandboxCsv,EPISODE_DEMO_SANDBOX_BYTES,type EpisodeDemoSandbox} from '@camery/ir/episode-demo-sandbox';
+import type {EpisodeReleasePrep} from '@camery/ir/episode-release-prep';
+import {snapshotJson} from '@camery/methods/json';
+import {jsonEqual} from '@camery/ir/storyboard-native-match';
+import {ApiError} from '../api.js';
+function download(text:string,name:string,type='application/json;charset=utf-8'){const url=URL.createObjectURL(new Blob([text],{type}));try{const anchor=document.createElement('a');anchor.href=url;anchor.download=name;anchor.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}
+export function createEpisodeDemoSandbox(prep:EpisodeReleasePrep){const value=prepareEpisodeDemoSandbox(prep);snapshotJson(value,EPISODE_DEMO_SANDBOX_BYTES,65536);return value;}
+export function exportEpisodeDemoSandbox(value:EpisodeDemoSandbox){const record=EpisodeDemoSandboxSchema.parse(snapshotJson(value,EPISODE_DEMO_SANDBOX_BYTES,65536));download(JSON.stringify(record),'episode-'+record.episode.id+'-demo-sandbox.json');}
+export function exportEpisodeDemoSandboxCsv(value:EpisodeDemoSandbox){const record=EpisodeDemoSandboxSchema.parse(snapshotJson(value,EPISODE_DEMO_SANDBOX_BYTES,65536));download(renderEpisodeDemoSandboxCsv(record),'episode-'+record.episode.id+'-demo-sandbox.csv','text/csv;charset=utf-8');}
+export async function readEpisodeDemoSandbox(file:File,prep:EpisodeReleasePrep){if(file.size>EPISODE_DEMO_SANDBOX_BYTES)throw new ApiError('INPUT_LIMIT');const bytes=new Uint8Array(await file.arrayBuffer());let input:unknown;try{input=snapshotJson(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),EPISODE_DEMO_SANDBOX_BYTES,65536);}catch{throw new ApiError('INVALID_REQUEST');}let value:EpisodeDemoSandbox;try{value=EpisodeDemoSandboxSchema.parse(input);}catch{throw new ApiError('INVALID_REQUEST');}if(!jsonEqual(value,prepareEpisodeDemoSandbox(prep)))throw new ApiError('BAD_RESPONSE');return value;}

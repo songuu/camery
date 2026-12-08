@@ -12,6 +12,8 @@ export class AdoptionPending<T=unknown> {
 }
 export class AdoptionLifetime {
   private controller:AbortController|null=null;
+  /** Observe the current read/write generation without aborting it or claiming a new operation. */
+  capture(){return this.controller&&!this.controller.signal.aborted?{signal:this.controller.signal}:null;}
   next(){this.close();const controller=new AbortController();this.controller=controller;return {signal:controller.signal};}
   current(ticket:{signal:AbortSignal}){return this.controller?.signal===ticket.signal&&!ticket.signal.aborted;}
   close(){this.controller?.abort();this.controller=null;}

@@ -1,0 +1,20 @@
+.source-import-preview {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.source-import-preview h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 19px; }
+.source-import-preview p, .source-import-preview li { font-size: 12px; }
+.source-import-preview > dl { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 16px 0; }
+.source-import-preview > dl > div { display: flex; gap: 8px; }
+.source-import-preview dd { margin: 0; font-variant-numeric: tabular-nums; }
+.source-import-preview dt, .source-import-preview small { color: var(--muted); }
+.source-import-preview details { margin-top: 12px; }
+.source-import-preview summary { cursor: pointer; font-size: 12px; }
+.source-import-preview pre { white-space: pre-wrap; font: inherit; font-size: 12px; max-height: 280px; overflow: auto; padding: 12px; background: var(--paper); }
+.source-import-preview ol, .source-import-preview ul { padding-left: 20px; max-height: 280px; overflow: auto; }
+.source-import-preview li { margin-top: 8px; }
+.source-import-preview small { display: block; font-size: 11px; }
+.source-import-preview code, .source-import-preview .preview-digests { font-size: 11px; }
+.source-import-preview .preview-digests dd { margin: 4px 0 10px; }

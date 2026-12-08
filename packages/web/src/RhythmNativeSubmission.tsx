@@ -1,0 +1,4 @@
+import {useNativePlanSubmission,type NativePlanSubmissionProps,type NativePlanSubmissionAdapter} from './NativePlanSubmission.js';
+import {captureRhythmPending,readRhythmPending,exportRhythmPending,captureRhythmCandidate,RHYTHM_PENDING_BYTES,type RhythmNativePending} from './rhythm-native-pending.js';
+const adapter:NativePlanSubmissionAdapter<RhythmNativePending>={label:'节奏标记',subjectLabel:'集',className:'rhythm-native-submission',fileBytes:RHYTHM_PENDING_BYTES,capture:captureRhythmPending,read:readRhythmPending,export:exportRhythmPending,title:entry=>entry.report.source.episode.title,lookup:async(client,entry)=>captureRhythmCandidate(await client.readRhythmPreparation(entry.scope.projectId,entry.command),entry),prepare:async(client,entry)=>captureRhythmCandidate(await client.prepareRhythmPlan(entry.scope.projectId,entry.command),entry)};
+export function useRhythmNativeSubmission(props:NativePlanSubmissionProps){return useNativePlanSubmission(props,adapter);}

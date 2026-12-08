@@ -1,0 +1,20 @@
+.storyboard-workspace{margin-block:1.4rem;padding:1.4rem;background:#f8f5ed;border:1px solid #b5c1b7;border-inline-start:5px solid #2c594f;color:#263b36}
+.storyboard-workspace__eyebrow{font-size:.8rem;letter-spacing:.14em;color:#786343}
+.storyboard-workspace h2{font-family:Georgia,'Noto Serif SC',serif;font-size:1.6rem;margin-block:.2rem .7rem}
+.storyboard-workspace fieldset{margin-block:1rem;padding:1rem;border:1px solid #c6cec4}
+.storyboard-workspace label{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.storyboard-workspace input,.storyboard-workspace select,.storyboard-workspace textarea{max-width:100%;box-sizing:border-box}
+.storyboard-workspace textarea{min-height:6rem;resize:vertical}
+.storyboard-workspace__form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}
+.storyboard-workspace__form>p,.storyboard-workspace__form>.storyboard-workspace__actions{grid-column:1/-1}
+.storyboard-workspace__actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-block:1rem}
+.storyboard-workspace__sources{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.8rem}
+.storyboard-workspace__sources>li{padding:1rem;background:#fffdf7;border:1px solid #d7d8c9;min-width:0}
+.storyboard-workspace small{display:block;overflow-wrap:anywhere;margin-block:.5rem;color:#61726a}
+.storyboard-workspace pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;padding:.8rem;background:#edece2}
+.storyboard-workspace__batch{margin-block:1.2rem;padding-block:1rem;border-block:2px solid #a9966b}
+.storyboard-workspace__batch li{padding-block:.6rem;overflow-wrap:anywhere}
+.storyboard-workspace select[multiple]{min-height:9rem}
+.storyboard-submission{padding:1rem;background:#f0f1e6;border:1px solid #a9966b}
+.storyboard-workspace button{margin:.25rem .4rem .25rem 0}
+.storyboard-workspace__usage{border:1px solid #c6cec4;border-top:3px solid #a9966b;background:#f3f0e5;margin:1.2rem 0;padding:1rem 1.1rem;min-width:0}.storyboard-workspace__usage select{width:100%;max-width:100%}.storyboard-workspace__usage li{border-top:1px solid #c6cec4;padding:.6rem 0;overflow-wrap:anywhere}.storyboard-workspace__usage nav{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}.storyboard-workspace__text{white-space:pre-wrap;overflow-wrap:anywhere}

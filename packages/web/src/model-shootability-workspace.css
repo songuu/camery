@@ -1,0 +1,18 @@
+.model-assessment{margin:1.5rem 0;padding:1.5rem;border:1px solid #c6cfc2;border-radius:8px;background:#f6f4eb;color:#243b31}
+.model-assessment__eyebrow{font-size:.78rem;letter-spacing:.12em;color:#6c784f}
+.model-assessment fieldset{margin:1rem 0;padding:1rem;border:1px solid #c6cfc2;border-radius:6px}
+.model-assessment label{display:block;margin:.65rem 0}.model-assessment input:not([type=checkbox]):not([type=file]),.model-assessment select{display:block;max-width:100%;min-width:min(24rem,100%);margin-top:.3rem;padding:.45rem}
+.model-assessment__actions,.model-assessment nav{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:1rem 0}
+.model-assessment__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem}
+.model-assessment li{margin:1rem 0;padding:.7rem;border-bottom:1px solid #d9d7c9}.model-assessment small{overflow-wrap:anywhere}
+.model-assessment__report{border-top:2px solid #738668;margin-top:1.5rem;padding-top:1rem}.model-assessment__report aside{padding:1rem;border-left:3px solid #b48c48;background:#eeeadc}
+.model-assessment pre{max-height:32rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}.model-assessment dd{margin:.4rem 0 1rem 1rem;overflow-wrap:anywhere}.model-assessment dt{font-weight:600}
+.model-assessment blockquote{margin:.8rem 0;padding-left:.8rem;border-left:2px solid #b48c48}.model-assessment__quote{white-space:pre-wrap}.model-assessment mark{background:#e9ce8a}
+.model-assessment__scope{margin-block:1.2rem;padding:1rem;background:#efeddf;border:1px solid #c6cfc2;border-top:3px solid #b48c48}
+.model-assessment__scope>summary{font-weight:600;cursor:pointer}
+.model-assessment__scope>section{padding:.7rem 1rem;border-left:3px solid #738668;background:#faf8ef;margin-block:1rem;min-width:0}
+.model-assessment__scope h5{font-size:.95rem;margin-block:1.2rem .5rem}
+.model-assessment__scope p{overflow-wrap:anywhere}
+.model-assessment__report .model-assessment__grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.model-assessment__report .model-assessment__grid>label{min-width:0}
+.model-assessment__report .model-assessment__grid select{width:100%;min-width:0}

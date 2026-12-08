@@ -1,0 +1,7 @@
+import type {GenerationResourceEvidence} from '@camery/ir/generation-resource-evidence';
+
+const heldReasons={unknown_remote:'远端结果尚未确认，原占用继续保留',active_remote:'原远端任务仍在跟踪，原占用继续保留',awaiting_cleanup:'原执行结果已确认，等待原资源清理',before_remote:'原并发占用已记录，等待原执行继续'};
+export function ResourceEvidence({value}:{value:GenerationResourceEvidence}){const {permit,settlement}=value;return <>
+  <section className="generation-resource-evidence"><h5>原并发占用</h5>{permit.state==='not_recorded'?<p>没有原并发占用记录，不能据此认定设备空闲。</p>:<><p>{permit.state==='held'?heldReasons[permit.reason]:'原并发占用已记录释放；这不代表费用已结算。'}</p><p>原连接 {permit.connectionId} · 原并发上限 {permit.maximumConcurrentJobs}，不代表当前空闲数量。</p>{permit.state==='released'&&<p>{permit.proofKind==='terminal_progress'?'释放对应原执行结果凭据。':permit.proofKind==='zero_settlement'?'释放对应原未发送零结算凭据。':'释放已记录，当前快照未将其归为执行结果或零结算凭据。'}</p>}<details><summary>原占用与释放凭据</summary><pre>{JSON.stringify(permit,null,2)}</pre></details></>}</section>
+  <section className="generation-resource-evidence"><h5>原结算凭据</h5>{settlement.state==='not_recorded'?<p>没有原结算记录，不能据此认定免费或已退款。</p>:settlement.state==='held'?<p>原预算仍预占。取消请求或并发释放均不代替实际结算凭据。</p>:<><p>{settlement.kind==='confirmed_not_sent_zero'?'原未发送证据已确认零结算。':'原结算凭据已记录，实际金额见费用账本。'}</p><p>原回执 {settlement.receiptId} · 确认者 {settlement.actorId}</p><details><summary>完整原结算引用与摘要</summary><pre>{JSON.stringify(settlement,null,2)}</pre></details></>}<p>本区只读原账本，不发起收费、退款或释放资源。</p></section>
+  </>;}

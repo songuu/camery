@@ -1,0 +1,20 @@
+.source-preflight { margin: 22px 0; padding: 22px; border: 1px solid var(--line); background: #f2f0e7; }
+.source-preflight-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.source-preflight h3 { margin: 0 0 10px; font-family: var(--serif); font-size: 24px; }
+.source-preflight h4 { margin: 18px 0 6px; font-size: 15px; }
+.source-preflight-heading > span, .source-preflight small, .source-preflight-note { color: var(--muted); font-size: 12px; }
+.source-preflight label { display: block; font-weight: 600; margin-top: 18px; }
+.source-preflight textarea { box-sizing: border-box; display: block; width: 100%; resize: vertical; padding: 10px; margin-top: 8px; border: 1px solid var(--line); color: var(--ink); background: var(--paper); font: inherit; }
+.source-preflight-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.source-preflight-result { border-top: 1px solid var(--line); margin-top: 20px; }
+.source-preflight-counts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; }
+.source-preflight details { margin-top: 16px; overflow-wrap: anywhere; }
+.source-preflight summary { cursor: pointer; }
+.source-preflight details > ul, .source-preflight details > ol { max-height: 350px; overflow: auto; padding-left: 22px; }
+.source-preflight li { margin: 12px 0; }
+.source-preflight article { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.source-preflight article small { display: block; margin-bottom: 5px; }
+.source-preflight pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-family: var(--serif); max-height: 280px; overflow: auto; }
+.source-preflight-next { border-left: 3px solid var(--accent); padding-left: 16px; margin-top: 22px; }
+@media (max-width: 680px) { .source-preflight { padding: 16px; } .source-preflight-heading { display: block; } }
+.source-preflight-issues{margin:18px 0;padding:17px 18px;border:1px solid var(--line);border-left:3px solid #9e906a;background:#f6f2e4}.source-preflight-issues>header h4{margin:0 0 10px;font-family:var(--serif);font-weight:400;font-size:21px}.source-preflight-issues p{font-size:12px;line-height:1.9}.source-preflight-issues ol{padding-left:24px}.source-preflight-issues li{padding:12px 0 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.source-preflight-issues li strong{font-size:12px;font-weight:500}.source-preflight-issues .source-preflight-actions{align-items:center}.source-preflight-issues nav span{font-size:11px;color:var(--muted)}

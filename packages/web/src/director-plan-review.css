@@ -1,0 +1,15 @@
+.director-plan-review{--director-ink:#304335;--director-line:#cbd1bf;--director-accent:#946d3f;border-top:3px solid var(--director-accent);margin:20px 0;padding:18px 0;color:var(--director-ink);overflow-wrap:anywhere}
+.director-plan-review>header>span{font:10px/1.8 Georgia,serif;letter-spacing:1.6px;color:var(--director-accent)}
+.director-plan-review>header>h4{font:22px/1.7 "Songti SC","SimSun",serif;margin:7px 0;font-weight:400}
+.director-plan-review>article{border-top:1px solid var(--director-line);padding:14px 0}
+.director-plan-review>article[data-changed=true]{border-left:3px solid #a48740;padding-left:13px;background:#efe9d733}
+.director-plan-review h5{font-size:12px;margin:0 0 10px}.director-plan-review h5>small{font-weight:400;font-size:10px;color:var(--director-accent);margin-left:12px}
+.director-review-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.director-review-pair>section{min-width:0}
+.director-review-pair h6{font-size:10px;font-weight:400;color:#747d69;margin:0 0 7px}.director-review-pair p,.director-review-pair li,.director-candidate-review>ol p{white-space:pre-wrap;overflow-wrap:anywhere}
+.director-review-pair ol{padding-left:20px}.director-review-pair dl{font-size:11px}.director-review-pair dd{margin:0 0 8px;overflow-wrap:anywhere}.director-review-pair dt{color:#747d69}
+.director-plan-review nav,.director-candidate-review>nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.director-plan-review nav button,.director-candidate-review>nav button{font:inherit}
+.director-review-warning{border-left:3px solid #a48740;padding:12px;background:#ede7d4;overflow-wrap:anywhere}
+.director-readback-notice{border-left:3px solid #a48740;background:#eee9d9;padding:14px 18px;margin:18px 0;overflow-wrap:anywhere}.director-readback-notice h4{font:19px/1.7 "Songti SC","SimSun",serif;margin:0 0 8px}.director-readback-notice p{white-space:pre-wrap}
+.director-source-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.director-source-fields>section{min-width:0}.director-source-fields h6{font-size:10px;font-weight:400;color:#747d69;margin:0 0 7px}.director-source-fields :is(p,li){white-space:pre-wrap;overflow-wrap:anywhere}.director-source-fields ol{padding-left:20px}.director-source-review>button{margin:6px 10px 6px 0}.director-source-review pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto}
+@media(max-width:760px){.director-review-pair{grid-template-columns:minmax(0,1fr);gap:10px}.director-review-pair>section+section{border-top:1px dashed var(--director-line);padding-top:10px}}
+@media(max-width:1000px){.director-source-fields{grid-template-columns:minmax(0,1fr);gap:10px}.director-source-fields>section+section{border-top:1px dashed var(--director-line);padding-top:10px}}

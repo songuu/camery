@@ -1,0 +1,9 @@
+.outline-location-notice { padding: 14px 18px; margin: 16px 0 24px; border-left: 3px solid #a16448; background: #eee6d5; overflow-wrap: anywhere; }
+.outline-location-notice strong { font-weight: 500; }
+.outline-location-notice p { margin: 8px 0 0; font-size: 12px; }
+.outline-location-target { outline: 2px solid #a16448; outline-offset: 4px; }
+.outline-editor [data-outline-path] { scroll-margin-block: 24px; }
+.outline-issue-locations { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.outline-issue-locations > button { font-size: 11px; }
+.outline-reference-location { min-width: 0; }
+@media (max-width: 640px) { .outline-issue-locations { align-items: stretch; flex-direction: column; } .outline-issue-locations > button { width: 100%; text-align: left; } }

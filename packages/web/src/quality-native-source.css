@@ -1,0 +1,8 @@
+.quality-native-source{margin-top:22px;padding:19px;border:1px solid #bbc7a8;background:#edf0e0;color:#3d4e33;overflow-wrap:anywhere}
+.quality-native-source header p{font-size:9px;letter-spacing:2px;color:#7c896b;margin:0 0 6px}
+.quality-native-source h4{font:500 20px/1.7 "Songti SC",SimSun,serif;margin:0}
+.quality-native-source>p{font-size:11px;line-height:1.95;white-space:pre-wrap}
+.quality-native-source>div{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.quality-native-source details{margin-top:15px;font-size:10px}
+.quality-native-source pre{max-height:330px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.8 monospace;background:#faf9ef;border:1px solid #cbd3bb;padding:13px}
+@media(max-width:700px){.quality-native-source{padding:14px}.quality-native-source h4{font-size:18px}.quality-native-source>div button{width:100%}}
