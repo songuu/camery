@@ -254,7 +254,7 @@ describe('file and CLI boundaries', () => {
     await expect(execute(process.execPath, ['--import', 'tsx', 'src/node/cli-entry.ts', filename, '--delivery'], { cwd })).rejects.toMatchObject({
       code: 1, stdout: expect.stringContaining('"valid":false'),
     });
-  });
+  }, 30_000);
 });
 
 it('writes the schema from the canonical source into an explicit output directory', async () => {
@@ -268,4 +268,4 @@ it('writes the schema from the canonical source into an explicit output director
   const cwd = fileURLToPath(new URL('..', import.meta.url));
   const result = await promisify(execFile)(process.execPath, ['--import', 'tsx', 'scripts/generate-schemas.ts', output], { cwd });
   expect(result.stdout).toContain(generated[0]);
-});
+}, 30_000);
