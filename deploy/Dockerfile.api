@@ -7,6 +7,7 @@ RUN npm install --global pnpm@12.3.4 --ignore-scripts --no-audit --no-fund
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/access/package.json ./packages/access/package.json
 COPY packages/bible/package.json ./packages/bible/package.json
+COPY packages/compliance/package.json ./packages/compliance/package.json
 COPY packages/script/package.json ./packages/script/package.json
 COPY packages/versioning/package.json ./packages/versioning/package.json
 COPY packages/agents/package.json ./packages/agents/package.json
@@ -23,6 +24,8 @@ COPY packages/access/tsconfig.json ./packages/access/tsconfig.json
 COPY packages/access/src ./packages/access/src
 COPY packages/bible/tsconfig.json ./packages/bible/tsconfig.json
 COPY packages/bible/src ./packages/bible/src
+COPY packages/compliance/tsconfig.json ./packages/compliance/tsconfig.json
+COPY packages/compliance/src ./packages/compliance/src
 COPY packages/script/tsconfig.json ./packages/script/tsconfig.json
 COPY packages/script/src ./packages/script/src
 COPY packages/versioning/tsconfig.json ./packages/versioning/tsconfig.json
@@ -48,6 +51,7 @@ COPY packages/web/tsconfig.json packages/web/vite.config.ts packages/web/index.h
 COPY packages/web/src ./packages/web/src
 COPY agents/producer ./agents/producer
 COPY method-packs/chapter-segmentation ./method-packs/chapter-segmentation
+COPY method-packs/shot-cards ./method-packs/shot-cards
 RUN pnpm --filter @camery/web build \
     && pnpm --filter @camery/server build \
     && pnpm --filter @camery/server --prod deploy /runtime \
@@ -65,6 +69,8 @@ COPY --from=build --chown=node:node /workspace/packages/server/dist/bible-worker
 COPY --from=build --chown=node:node /workspace/packages/server/dist/development-worker.mjs ./development-worker.mjs
 COPY --from=build --chown=node:node /workspace/packages/server/dist/outline-worker.mjs ./outline-worker.mjs
 COPY --from=build --chown=node:node /workspace/packages/server/dist/workbench-installer.mjs ./workbench-installer.mjs
+COPY --from=build --chown=node:node /workspace/packages/server/dist/project-initialization-installer.mjs ./project-initialization-installer.mjs
+COPY --from=build --chown=node:node /workspace/packages/server/dist/project-initialization-migrations ./project-initialization-migrations
 COPY --from=build --chown=node:node /workspace/packages/server/dist/migrations ./migrations
 COPY --from=build --chown=node:node /workspace/packages/server/dist/content ./content
 COPY --from=build --chown=node:node /workspace/packages/web/dist ./public
