@@ -11,6 +11,8 @@ const contentFiles = [
   'method-packs/chapter-segmentation/pack.yaml', 'method-packs/chapter-segmentation/instructions.md',
   'method-packs/chapter-segmentation/rules/quality.json', 'method-packs/chapter-segmentation/examples/basic.json',
   'method-packs/chapter-segmentation/cards/source.json', 'method-packs/chapter-segmentation/evals/chapter-golden.json',
+  'method-packs/shot-cards/pack.yaml', 'method-packs/shot-cards/instructions.md',
+  'method-packs/shot-cards/cards/recipes.json', 'method-packs/shot-cards/cards/techniques.json',
 ];
 
 function dependencyName(specifier) {
@@ -69,9 +71,12 @@ async function localDependencyLinks(outputDirectory, metafile) {
 /** Bundle application/workspace code, retaining only declared third-party runtime packages. */
 export async function buildServer(outputDirectory = path.join(packageRoot, 'dist')) {
   outputDirectory = path.resolve(outputDirectory);
+  // The installer and distribution consume one ordered manifest; migration SQL bytes are copied unchanged.
+  const workbenchMigrationFiles=JSON.parse(await readFile(path.join(packageRoot,'src/workbench/migration-files.json'),'utf8'));
+  if(!Array.isArray(workbenchMigrationFiles)||workbenchMigrationFiles.length===0||workbenchMigrationFiles.length>9999||workbenchMigrationFiles.some((name,index)=>typeof name!=='string'||!new RegExp('^'+String(index+1).padStart(4,'0')+'-[a-z0-9-]+\\.sql$(?![\\s\\S])').test(name)))throw new Error('Invalid workbench migration distribution manifest');
   const result = await build({
     absWorkingDir: packageRoot,
-    entryPoints: { main: path.join(packageRoot, 'src/main.ts'), worker: path.join(packageRoot, 'src/worker-main.ts'), 'bible-worker':path.join(packageRoot,'src/bible-worker-main.ts'),'development-worker':path.join(packageRoot,'src/development-worker-main.ts'),'outline-worker':path.join(packageRoot,'src/outline-worker-main.ts') }, outdir: outputDirectory,
+    entryPoints: { main: path.join(packageRoot, 'src/main.ts'), worker: path.join(packageRoot, 'src/worker-main.ts'), 'bible-worker':path.join(packageRoot,'src/bible-worker-main.ts'),'development-worker':path.join(packageRoot,'src/development-worker-main.ts'),'outline-worker':path.join(packageRoot,'src/outline-worker-main.ts'), 'adaptation-producer':path.join(packageRoot,'src/adaptation-producer-main.ts'), 'screenplay-worker':path.join(packageRoot,'src/screenplay-worker-main.ts'), 'anchor-casting-worker':path.join(packageRoot,'src/anchor-casting-worker-main.ts'), 'voice-casting-worker':path.join(packageRoot,'src/voice-casting-worker-main.ts'), 'appearance-recognition-worker':path.join(packageRoot,'src/appearance-recognition-worker-main.ts'), 'quality-worker':path.join(packageRoot,'src/quality-worker-main.ts'), 'compliance-worker':path.join(packageRoot,'src/compliance-worker-main.ts'), 'trend-digest':path.join(packageRoot,'src/trend-digest-main.ts'), 'trend-review':path.join(packageRoot,'src/trend-review-main.ts'), 'trend-intake-mcp':path.join(packageRoot,'src/trend-intake-mcp-main.ts'), 'trend-intake-file':path.join(packageRoot,'src/trend-intake-file-main.ts'), 'project-initialization-installer':path.join(packageRoot,'src/projects/project-initialization-cli.ts'), 'workbench-installer':path.join(packageRoot,'src/workbench/installer-cli.ts') }, outdir: outputDirectory,
     outExtension: { '.js': '.mjs' },
     tsconfig: path.join(packageRoot, 'tsconfig.json'),
     bundle: true, platform: 'node', format: 'esm', target: 'node22.15',
@@ -90,6 +95,13 @@ export async function buildServer(outputDirectory = path.join(packageRoot, 'dist
     await copyFile(path.join(workspaceRoot, relative), target);
   }
   // Local dist uses the same installed bindings as each workspace importer; production images use portable pnpm deploy instead.
+  // The explicit installer bundle reads its single migration beside its own entry, without provisioning from the API.
+  const initializationMigration=path.join(outputDirectory,'project-initialization-migrations','0001-project-initializations.sql');
+  await mkdir(path.dirname(initializationMigration),{recursive:true});
+  await copyFile(path.join(packageRoot,'src/projects/project-initialization-migrations/0001-project-initializations.sql'),initializationMigration);
+  const workbenchMigrationDirectory=path.join(outputDirectory,'migrations');
+  await mkdir(workbenchMigrationDirectory,{recursive:true});
+  for(const name of workbenchMigrationFiles)await copyFile(path.join(packageRoot,'src/workbench/migrations',name),path.join(workbenchMigrationDirectory,name));
   await localDependencyLinks(outputDirectory, result.metafile);
   return result;
 }

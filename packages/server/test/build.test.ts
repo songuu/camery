@@ -27,6 +27,8 @@ it('builds native API/worker entrypoints with pinned data, no internal package i
       'method-packs/chapter-segmentation/cards/source.json', 'method-packs/chapter-segmentation/evals/chapter-golden.json',
       'method-packs/chapter-segmentation/examples/basic.json', 'method-packs/chapter-segmentation/instructions.md',
       'method-packs/chapter-segmentation/pack.yaml', 'method-packs/chapter-segmentation/rules/quality.json',
+      'method-packs/shot-cards/cards/recipes.json', 'method-packs/shot-cards/cards/techniques.json',
+      'method-packs/shot-cards/instructions.md', 'method-packs/shot-cards/pack.yaml',
     ]);
     // Resolution remains at the server package: output needs only production packages, never tsx.
     const executions = await Promise.all(['main.mjs', 'worker.mjs','bible-worker.mjs','development-worker.mjs','outline-worker.mjs'].map(entry => new Promise<{ entry: string; code: number | null; output: string; killed: boolean }>((resolve, reject) => {

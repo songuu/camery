@@ -14,6 +14,8 @@ import type {OutlineCandidateIntent,OutlineDecisionIntentBody} from './outline-i
 import {captureOutlineIntent,outlineIntentDigest} from './outline-intent-data.js';
 import {resolveProjectAuthority} from './authority.js';
 import {outlineAcknowledgement,outlineReceiptPage} from './outline-adoption-projection.js';
+import {OutlineProductionQuerySchema} from '@camery/ir/outline-production';
+import {projectOutlineProductionHandoff} from './outline-production-handoff.js';
 
 interface Context{subject:unknown;projectId:string}
 const id=ProjectIdentityScopeSchema.shape.projectId,stable=StableId.refine(value=>value.length===26);
@@ -31,6 +33,8 @@ export class OutlineAdoptionApplication{
     this.options=Object.freeze({...options,outline:Object.freeze({...options.outline})});
     this.prepareOutline=safeOperation('outline preparation',this.prepareOutline.bind(this));this.candidate=safeOperation('outline candidate detail',this.candidate.bind(this));this.listCandidates=safeOperation('outline candidate list',this.listCandidates.bind(this));
     this.adoptCandidate=safeOperation('outline adoption',this.adoptCandidate.bind(this));this.rejectCandidate=safeOperation('outline rejection',this.rejectCandidate.bind(this));this.receiptMessages=safeOperation('outline receipt messages',this.receiptMessages.bind(this));
+    this.readBundle=safeOperation('outline candidate evidence',this.readBundle.bind(this));
+    this.productionSource=safeOperation('outline production source',this.productionSource.bind(this));
   }
   private context(input:Context,permission:Permission){const subject=parseIdentity(input.subject),projectId=capture(id,input.projectId);authorize(subject,this.options.tenantId,projectId,permission);return {subject,projectId};}
   private async authority(input:Context,permission:Permission){const context=this.context(input,permission),bound=await resolveProjectAuthority({identities:this.options.identities,...context,permission});return {...bound,...context,actor:{kind:'user' as const,key:context.subject.userId,id:bound.principal.id}};}
@@ -64,7 +68,7 @@ export class OutlineAdoptionApplication{
     const stored=await this.read(authority.versionKey);
     if(stored.state.head.revision.number!==command.expectedSnapshotRevision)throw new ProjectApplicationError('SNAPSHOT_STALE','outline mapping base');
     if(stored.writeVersion!==command.expectedWriteVersion)throw new ProjectApplicationError('WRITE_VERSION_CONFLICT','outline mapping base');
-    if(stored.state.head.schema_version!=='0.7.0-draft'&&stored.state.head.schema_version!=='0.8.0-draft')throw new ProjectApplicationError('SCHEMA_UPGRADE_REQUIRED','outline formal mapping');
+    if(stored.state.head.schema_version!=='0.7.0-draft'&&stored.state.head.schema_version!=='0.8.0-draft'&&stored.state.head.schema_version!=='0.9.0-draft')throw new ProjectApplicationError('SCHEMA_UPGRADE_REQUIRED','outline formal mapping');
     const prepared=await this.options.outline.identities.prepare({source,target:authority.versionKey}),progress=captureOutlineAdoptionProgress(source,prepared.progress),reviewer=await this.reviewer(authority.scope.tenantId,progress.review.actorId);
     const draft=prepareOutlineMappingDraft({progress,source,identities:prepared.identities,reviewer,head:stored.state.head}),changeId=this.options.newId();
     const saved=await this.options.intents.putCandidate({version:1,scope:authority.scope,applicationId:command.applicationId,actor:authority.actor,target:authority.versionKey,commandDigest,source:{kind:'outline',mapperVersion:1,source,identities:prepared.identities,reviewer},expectation:expected(command),changeId,draft,operationIds:draft.operations.map(row=>({slot:row.slot,id:this.options.newId()}))});
@@ -76,14 +80,21 @@ export class OutlineAdoptionApplication{
     try{const progress=await this.options.outline.store.read(key);captureOutlineAdoptionProgress(source,progress);return await this.options.outline.store.isCurrent(key)===true?'current':'stale';}
     catch(error){return error instanceof OutlineError&&['CONFLICT','INCOMPLETE','NOT_FOUND'].includes(error.code)?'stale':'unavailable';}
   }
-  async candidate(input:Context&{candidateId:string}){
-    const candidateId=capture(stable,input.candidateId),context=this.context(input,'project:read'),target=await this.target(context.subject,context.projectId),scope={tenantId:context.subject.tenantId,projectId:context.projectId};
+  private async loadCandidateBundle(input:Context&{candidateId:string}){
+    const context=this.context(input,'project:read'),candidateId=capture(stable,input.candidateId),target=await this.target(context.subject,context.projectId),scope={tenantId:context.subject.tenantId,projectId:context.projectId};
     const intent=await this.required(scope,target,candidateId),stored=await this.read(target),receipt=await this.options.intents.readPreparationReceipt({scope,applicationId:intent.applicationId}),native=stored.state.changes.find(change=>change.request.id===candidateId);
     if(native&&(!intent.request||outlineIntentDigest(native.request)!==outlineIntentDigest(intent.request)))throw new ProjectApplicationError('STORAGE_FAILED','outline native candidate request');
+    if(receipt&&receipt.changeId!==candidateId)throw new ProjectApplicationError('STORAGE_FAILED','outline preparation receipt address');
     let canReview=permissionsFor(context.subject,this.options.tenantId,context.projectId).includes('candidate:review');
     if(canReview)try{await this.reviewer(scope.tenantId,context.subject.userId);}catch(error){if(error instanceof ProjectIdentityError&&error.code==='PRINCIPAL_BINDING_MISSING')canReview=false;else throw error;}
-    const status=native?.status??receipt?.status??'prepared';
-    return OutlineCandidateSchema.parse({contractVersion:1,projectKey:context.projectId,candidateId,applicationId:intent.applicationId,runId:intent.source.source.runId,status,snapshotRevision:stored.state.head.revision.number,writeVersion:stored.writeVersion,baseRevision:intent.expectation.expectedSnapshotRevision,operationCount:intent.draft.operations.length,sourceState:await this.sourceState(intent),canReview:canReview&&intent.request!==null&&native?.status==='candidate',preparation:receipt?outlineAcknowledgement(context.projectId,candidateId,'preparation',intent.applicationId,receipt):null});
+    return {...context,scope,target,stored,intent,native:native??null,preparation:receipt,sourceState:await this.sourceState(intent),canReview};
+  }
+  /** @internal Complete private evidence only. Public consumers must explicitly project a bounded source DTO. */
+  async readBundle(input:Context&{candidateId:string}){return this.loadCandidateBundle(input);}
+  async productionSource(input:Context&{candidateId:string;command:unknown}){const query=capture(OutlineProductionQuerySchema,input.command),bundle=await this.loadCandidateBundle(input);return projectOutlineProductionHandoff(bundle,query);}
+  async candidate(input:Context&{candidateId:string}){
+    const {projectId,stored,intent,native,preparation,sourceState,canReview}=await this.loadCandidateBundle(input),candidateId=intent.changeId,status=native?.status??preparation?.status??'prepared';
+    return OutlineCandidateSchema.parse({contractVersion:1,projectKey:projectId,candidateId,applicationId:intent.applicationId,runId:intent.source.source.runId,status,snapshotRevision:stored.state.head.revision.number,writeVersion:stored.writeVersion,baseRevision:intent.expectation.expectedSnapshotRevision,operationCount:intent.draft.operations.length,sourceState,canReview:canReview&&intent.request!==null&&native?.status==='candidate',preparation:preparation?outlineAcknowledgement(projectId,candidateId,'preparation',intent.applicationId,preparation):null});
   }
   async adoptCandidate(input:Context&{candidateId:string;requestId:string;command:unknown}){return this.decide(input,'adopt');}
   async rejectCandidate(input:Context&{candidateId:string;requestId:string;command:unknown}){return this.decide(input,'reject');}

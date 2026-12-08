@@ -13,6 +13,7 @@ import {captureOutlineIntent} from './outline-intent-data.js';
 import {OutlineAdoptionApplication} from './outline-adoption-application.js';
 import type {OutlineAdoptionOptions} from './outline-adoption-options.js';
 import {OUTLINE_ADOPTION_RESPONSE_BYTES} from './outline-adoption-projection.js';
+import {OutlineProductionQuerySchema,OutlineProductionSourceSchema} from '@camery/ir/outline-production';
 const APPLICATION=Symbol('camery.outline.adoption');
 const id=ProjectIdentityScopeSchema.shape.projectId,stable=StableId.refine(value=>value.length===26);
 const parse=<S extends z.ZodType>(schema:S,input:unknown)=>captureOutlineIntent(schema,input,'outline adoption HTTP',16384);
@@ -34,6 +35,8 @@ class OutlineAdoptionController{
   list(@Req() request:AuthRequest,@Param('projectId') projectId:string,@Query() input:unknown){return response(OutlineCandidatePageSchema,this.application.listCandidates({subject:request.principal,projectId,command:query(OutlineCandidateListQuerySchema,input)}),request);}
   @Get('outline-adoption/candidates/:candidateId') @RequireAccess('project:read')
   candidate(@Req() request:AuthRequest,@Param('projectId') projectId:string,@Param('candidateId') candidateId:string,@Query() input:unknown){query(schemas.strictObject({}),input);return response(OutlineCandidateSchema,this.application.candidate({subject:request.principal,projectId,candidateId:parse(stable,candidateId)}),request);}
+  @Post('outline-adoption/candidates/:candidateId/production-source') @RequireAccess('project:read')
+  productionSource(@Req() request:AuthRequest,@Param('projectId') projectId:string,@Param('candidateId') candidateId:string,@Body() input:unknown){return response(OutlineProductionSourceSchema,this.application.productionSource({subject:request.principal,projectId,candidateId:parse(stable,candidateId),command:parse(OutlineProductionQuerySchema,input)}),request);}
   @Post('outline-adoption/candidates/:candidateId/adopt') @RequireAccess('candidate:review')
   adopt(@Req() request:AuthRequest,@Param('projectId') projectId:string,@Param('candidateId') candidateId:string,@Body() body:unknown){return response(OutlineReceiptSchema,this.application.adoptCandidate({subject:request.principal,projectId,candidateId:parse(stable,candidateId),requestId:idempotency(request),command:parse(OutlineAdoptCommandSchema,body)}),request);}
   @Post('outline-adoption/candidates/:candidateId/reject') @RequireAccess('candidate:review')

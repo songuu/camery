@@ -1,0 +1,6 @@
+import {expect,it,vi} from 'vitest';
+import type {Pool} from 'pg';
+import {verifySharedCandidateConnection} from '../src/projects/shared-candidate-connection-role.js';
+it('requires a catalog-only connection whose user cannot create objects in any schema, including pg_catalog',async()=>{const query=vi.fn(async(_sql:string)=>({rows:[{allowed:true}]}));await verifySharedCandidateConnection({query} as unknown as Pool);const sql=query.mock.calls[0]![0];expect(sql).toContain("ARRAY['pg_catalog']::pg_catalog.name[]");expect(sql).toContain("pg_catalog.has_schema_privilege(n.oid,'CREATE,USAGE WITH GRANT OPTION')");expect(sql).not.toContain("n.nspname OPERATOR(pg_catalog.!~) '^pg_'");});
+it.each([[],[{allowed:false}],[{allowed:null}],[{allowed:'true'}],[{allowed:true},{allowed:true}],[{}]].map(rows=>[rows]))('refuses absent, expanded or ambiguous authority: %j',async rows=>{await expect(verifySharedCandidateConnection({query:vi.fn(async()=>({rows}))} as unknown as Pool)).rejects.toMatchObject({code:'STORAGE_FAILED'});});
+it('redacts a rejected authority query',async()=>{await expect(verifySharedCandidateConnection({query:vi.fn(async()=>{throw new Error('postgres://private-credential');})} as unknown as Pool)).rejects.toThrow('restricted shared connection');});

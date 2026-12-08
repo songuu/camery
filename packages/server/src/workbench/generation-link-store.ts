@@ -1,0 +1,49 @@
+import type {Pool,PoolClient} from 'pg';
+import {z} from 'zod';
+import type {WorkbenchDraft} from '@camery/ir/workbench-draft';
+import {WorkbenchGenerationLinkCommandSchema,WorkbenchGenerationLinkSchema,WorkbenchGenerationLinkLookupSchema,WorkbenchGenerationLinkListSchema,WorkbenchGenerationLinkHeaderSchema,WorkbenchGenerationLinkPageSchema,WORKBENCH_GENERATION_LINK_BYTES,WORKBENCH_GENERATION_LINK_COMMAND_BYTES,type WorkbenchGenerationLinkCommand,type WorkbenchGenerationLink} from '@camery/ir/workbench-generation-link';
+import {jsonEqual} from '@camery/ir/storyboard-native-match';
+import {DraftAuthoritySchema,draftCapture,draftDigest,draftAt,WorkbenchDraftError,type DraftAuthority} from './draft-data.js';
+import {draftTransaction} from './draft-transaction.js';
+import type {PostgresWorkbenchDraftStore} from './draft-store.js';
+import {encodeReadCursor,decodeReadCursor} from '../projects/read-cursor.js';
+import {WorkbenchDraftRevisionSchema} from '@camery/ir/workbench-author-types';
+
+const values=(scope:DraftAuthority)=>[scope.ownerScope.tenantId,scope.ownerScope.projectId,scope.ownerScope.authorId];
+type Row={native_tenant_id:string;native_project_id:string;draft_id:string;draft_revision:string;body_digest:string;link_id:string;prepare_key:string;submit_key:string;record:unknown;record_digest:string};
+const columns='native_tenant_id,native_project_id,draft_id,draft_revision::text,body_digest,link_id,prepare_key,submit_key,record,record_digest';
+const Position=z.strictObject({highWater:WorkbenchDraftRevisionSchema,last:WorkbenchDraftRevisionSchema});
+function parse(row:Row,scope:DraftAuthority):WorkbenchGenerationLink{
+  try{const value=draftCapture(WorkbenchGenerationLinkSchema,row.record,WORKBENCH_GENERATION_LINK_BYTES),c=value.command;if(!jsonEqual(value.ownerScope,scope.ownerScope)||!jsonEqual(value.target,scope.target)||row.native_tenant_id!==scope.target.tenantId||row.native_project_id!==scope.target.projectId||row.draft_id!==c.draftId||row.draft_revision!==c.expectedDraftRevision||row.body_digest!==c.bodyDigest||row.link_id!==c.linkId||row.prepare_key!==c.prepareKey||row.submit_key!==c.submitKey||draftDigest(value,WORKBENCH_GENERATION_LINK_BYTES)!==row.record_digest||draftDigest({operation:'frame_generation_link',scope,command:c},WORKBENCH_GENERATION_LINK_COMMAND_BYTES+8192)!==value.commandDigest)throw new Error('generation link binding');return value;}catch{throw new WorkbenchDraftError('STORAGE_FAILED','stored generation link complete record');}
+}
+/** Author intent only. No external prepare/submit, task state, budget or provider retry lives in this table. */
+export class PostgresWorkbenchGenerationLinks{
+  constructor(private readonly pool:Pool,private readonly drafts:Pick<PostgresWorkbenchDraftStore,'readInTransaction'>){}
+  async list(authority:DraftAuthority,input:z.infer<typeof WorkbenchGenerationLinkListSchema>){
+    const scope=draftCapture(DraftAuthoritySchema,authority,4096),query=draftCapture(WorkbenchGenerationLinkListSchema,input,8192),binding={kind:'frame-generation-links',scope,draftId:query.draftId},limit=query.limit??20;let position:z.infer<typeof Position>|null=null;
+    try{if(query.cursor)position=decodeReadCursor(binding,query.cursor,Position);}catch{throw new WorkbenchDraftError('INVALID_INPUT','generation link directory cursor');}
+    return draftTransaction(this.pool,draftDigest(scope.ownerScope),async client=>{
+      const highWater=position?.highWater??(await client.query<{revision:string|null}>('SELECT max(draft_revision)::text AS revision FROM camery_workbench.generation_links WHERE tenant_id=$1 AND project_id=$2 AND author_id=$3 AND draft_id=$4 AND native_tenant_id=$5 AND native_project_id=$6',[...values(scope),query.draftId,scope.target.tenantId,scope.target.projectId])).rows[0]?.revision;
+      if(!highWater)return draftCapture(WorkbenchGenerationLinkPageSchema,{contractVersion:1,...scope,draftId:query.draftId,items:[],nextCursor:null},131072);if(!WorkbenchDraftRevisionSchema.safeParse(highWater).success)throw new WorkbenchDraftError('STORAGE_FAILED','generation directory high water');
+      const rows=await client.query<{header:unknown}>(`SELECT jsonb_build_object('linkId',link_id,'draftId',draft_id,'draftRevision',draft_revision::text,'bodyDigest',body_digest,'compiledDigest',record->'command'->'compiledDigest','createdAt',record->'createdAt','mode',jsonb_build_object('id',record->'command'->'query'->'mode'->>'id','digest',record->'command'->'query'->'mode'->>'digest')) AS header FROM camery_workbench.generation_links WHERE tenant_id=$1 AND project_id=$2 AND author_id=$3 AND draft_id=$4 AND native_tenant_id=$5 AND native_project_id=$6 AND draft_revision<=$7::bigint AND ($8::bigint IS NULL OR draft_revision<$8::bigint) ORDER BY draft_revision DESC LIMIT $9`,[...values(scope),query.draftId,scope.target.tenantId,scope.target.projectId,highWater,position?.last??null,limit+1]);
+      const items=rows.rows.slice(0,limit).map(row=>draftCapture(WorkbenchGenerationLinkHeaderSchema,row.header,4096)),last=items.at(-1);if(items.some(row=>row.draftId!==query.draftId))throw new WorkbenchDraftError('STORAGE_FAILED','generation directory draft binding');
+      return draftCapture(WorkbenchGenerationLinkPageSchema,{contractVersion:1,...scope,draftId:query.draftId,items,nextCursor:rows.rows.length>limit&&last?encodeReadCursor(binding,{highWater,last:last.draftRevision}):null},131072);
+    });
+  }
+  read(authority:DraftAuthority,input:{draftId:string;draftRevision:string}){return this.readInTransaction(this.pool,authority,input);}
+  async readInTransaction(client:Pick<PoolClient,'query'>,authority:DraftAuthority,input:{draftId:string;draftRevision:string}){const scope=draftCapture(DraftAuthoritySchema,authority,4096),query=draftCapture(WorkbenchGenerationLinkLookupSchema,input,1024);try{const result=await client.query<Row>(`SELECT ${columns} FROM camery_workbench.generation_links WHERE tenant_id=$1 AND project_id=$2 AND author_id=$3 AND draft_id=$4 AND draft_revision=$5::bigint`,[...values(scope),query.draftId,query.draftRevision]);if(result.rows.length>1)throw new Error('duplicate link');return result.rows[0]?parse(result.rows[0],scope):null;}catch(problem){if(problem instanceof WorkbenchDraftError)throw problem;throw new WorkbenchDraftError('STORAGE_FAILED','read original generation link');}}
+  register(authority:DraftAuthority,input:WorkbenchGenerationLinkCommand,now:()=>string,compile:(draft:Extract<WorkbenchDraft,{kind:'generation'}>,client:PoolClient)=>Promise<WorkbenchGenerationLink['compiled']>){
+    const scope=draftCapture(DraftAuthoritySchema,authority,4096),command=draftCapture(WorkbenchGenerationLinkCommandSchema,input,WORKBENCH_GENERATION_LINK_COMMAND_BYTES),commandDigest=draftDigest({operation:'frame_generation_link',scope,command},WORKBENCH_GENERATION_LINK_COMMAND_BYTES+8192);
+    if(command.query.expectedProjectId!==scope.target.projectId)throw new WorkbenchDraftError('INVALID_INPUT','generation link native target');
+    return draftTransaction(this.pool,draftDigest(scope.ownerScope),async client=>{
+      // Same author lock as saves/lifecycle: recover the winner before looking at a subsequently edited draft or source.
+      const existing=await client.query<Row>(`SELECT ${columns} FROM camery_workbench.generation_links WHERE tenant_id=$1 AND project_id=$2 AND author_id=$3 AND (link_id=$4 OR prepare_key=$5 OR submit_key=$6 OR (draft_id=$7 AND draft_revision=$8::bigint))`,[...values(scope),command.linkId,command.prepareKey,command.submitKey,command.draftId,command.expectedDraftRevision]);
+      if(existing.rows.length){if(existing.rows.length!==1)throw new WorkbenchDraftError('IDEMPOTENCY_CONFLICT','generation identities resolve to different originals');const original=parse(existing.rows[0]!,scope);if(original.commandDigest!==commandDigest||!jsonEqual(original.command,command))throw new WorkbenchDraftError('IDEMPOTENCY_CONFLICT','generation draft revision already has another immutable original');return original;}
+      await client.query('SELECT draft_id FROM camery_workbench.drafts WHERE tenant_id=$1 AND project_id=$2 AND author_id=$3 AND draft_id=$4 FOR UPDATE',[...values(scope),command.draftId]);
+      const draft=await this.drafts.readInTransaction(client,scope,command.draftId);if(!draft)throw new WorkbenchDraftError('NOT_FOUND','generation author draft');if(draft.kind!=='generation')throw new WorkbenchDraftError('INVALID_INPUT','only frame generation drafts can register');if(draft.archivedAt!==null)throw new WorkbenchDraftError('DRAFT_ARCHIVED','generation source draft archived');if(draft.draftRevision!==command.expectedDraftRevision||draft.bodyDigest!==command.bodyDigest)throw new WorkbenchDraftError('DRAFT_CONFLICT','exact generation draft revision and body');
+      const compiled=await compile(draft,client);if(compiled.digest!==command.compiledDigest||!jsonEqual(compiled.query,command.query))throw new WorkbenchDraftError('DRAFT_CONFLICT','original complete compiled frame input changed');
+      const value=draftCapture(WorkbenchGenerationLinkSchema,{contractVersion:1,ownerScope:scope.ownerScope,target:scope.target,command,commandDigest,compiled,createdAt:draftAt(now()),meaning:'frozen_frame_generation_intent_only',preparationState:'not_requested',submissionState:'not_requested'},WORKBENCH_GENERATION_LINK_BYTES-8192);
+      await client.query('INSERT INTO camery_workbench.generation_links(tenant_id,project_id,author_id,native_tenant_id,native_project_id,draft_id,draft_revision,body_digest,link_id,prepare_key,submit_key,record,record_digest) VALUES($1,$2,$3,$4,$5,$6,$7::bigint,$8,$9,$10,$11,$12::jsonb,$13)',[...values(scope),scope.target.tenantId,scope.target.projectId,command.draftId,command.expectedDraftRevision,command.bodyDigest,command.linkId,command.prepareKey,command.submitKey,JSON.stringify(value),draftDigest(value,WORKBENCH_GENERATION_LINK_BYTES)]);return value;
+    });
+  }
+}

@@ -4,8 +4,8 @@ import {freeze} from '@camery/methods';
 import {JsonBoundaryError,snapshotJson} from '@camery/methods/json';
 import {ProjectApplicationError} from './intent-contracts.js';
 
-export function captureProjectCommand<S extends z.ZodType>(schema:S,input:unknown,operation:string,bytes:number):Readonly<z.infer<S>>{
-  try{const result=schema.safeParse(snapshotJson(input,bytes,131072));if(result.success)return freeze(result.data);}
+export function captureProjectCommand<S extends z.ZodType>(schema:S,input:unknown,operation:string,bytes:number):z.infer<S>{
+  try{const result=schema.safeParse(snapshotJson(input,bytes,131072));if(result.success){freeze(result.data);return result.data;}}
   catch(error){if(error instanceof JsonBoundaryError&&error.code==='INPUT_LIMIT')throw new ProjectApplicationError('INPUT_LIMIT',operation);}
   throw new ProjectApplicationError('INVALID_INPUT',operation);
 }

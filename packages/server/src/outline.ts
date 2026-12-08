@@ -11,6 +11,7 @@ import type { OutlineRunKey,OutlineExecution } from '@camery/script/outline/node
 import { RequireAccess } from './policy.js';
 import type { AuthRequest } from './policy.js';
 import type { OutlineApiOptions } from './outline-options.js';
+import {locateOutlineSource} from './outline-source-navigation.js';
 
 const OPTIONS=Symbol('camery.outline');
 function parse<T>(schema:z.ZodType<T>,input:unknown):T{
@@ -49,6 +50,8 @@ class OutlineController {
   }
   @Get('sources') @RequireAccess('project:read')
   sources(@Req() request:AuthRequest,@Param('projectId') projectId:string,@Query() input:unknown){return this.options.sources.list({tenantId:request.principal.tenantId,projectId,...query(OutlineSourceListQuerySchema,input)});}
+  @Post('sources/locate') @RequireAccess('project:read')
+  locateSource(@Req() request:AuthRequest,@Param('projectId') projectId:string,@Body() input:unknown){return locateOutlineSource(this.options.sources,{tenantId:request.principal.tenantId,projectId},input);}
   @Post() @RequireAccess('task:run')
   async start(@Req() request:AuthRequest,@Param('projectId') projectId:string,@Body() input:unknown){
     const command=parse(OutlineStartSchema,input),runKey=key(request,projectId,command.runId);let execution:OutlineExecution|undefined;

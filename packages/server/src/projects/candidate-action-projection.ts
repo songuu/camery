@@ -9,7 +9,7 @@ import {projectCommandDigest} from './project-command-data.js';
 import {encodeReadCursor,decodeReadCursor} from './read-cursor.js';
 
 export const CANDIDATE_ACTION_RESPONSE_BYTES=983040;
-type SourceKind='outline'|'screenplay'|'workbench';
+type SourceKind='outline'|'screenplay'|'workbench'|'continuity';
 export interface CandidateReceiptAddress{scope:{tenantId:string;projectId:string};target:{tenantId:string;projectId:string};changeId:string}
 export function candidateAcknowledgement(projectKey:string,candidateId:string,kind:'preparation'|'decision',requestId:string,receipt:WorkbenchActionReceipt,source:SourceKind){
   if(receipt.changeId!==candidateId)throw new ProjectApplicationError('STORAGE_FAILED',source+' receipt candidate');

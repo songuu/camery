@@ -47,10 +47,12 @@ export function projectCandidateDetail(input:CandidateProjectionInput):Workbench
   if(intent&&(intent.changeId!==candidateId||intent.scope.projectId!==projectKey||intent.target.projectId!==state.head.project.id)||preparation&&preparation.changeId!==candidateId)throw new ProjectApplicationError('STORAGE_FAILED','candidate projection binding');
   const status=stored?.status??preparation?.status??'prepared';
   const source:WorkbenchCandidateDetail['source']=!intent?{kind:'unmanaged'}:intent.source.kind==='manual'?{kind:'manual'}:{kind:'development',runId:intent.source.source.runId,state:input.sourceState??'unavailable'};
+  const guardedSourceAvailable=!(intent?.source.kind==='manual'&&(intent.source.castingSelection||intent.source.voiceCastingSelection||intent.source.appearanceReview||intent.source.shotStructure||intent.source.compensation||intent.source.generationPublication||intent.source.adoptedFrameReuse||intent.source.frameAssetSwitch))||input.sourceState==='current';
   const blockingReasons:string[]=[];
   if(!intent)blockingReasons.push('SOURCE_POLICY_MISSING');
   else{
     if(source.kind==='development'&&source.state!=='current')blockingReasons.push(source.state==='stale'?'SOURCE_STALE':'SOURCE_UNAVAILABLE');
+    if(!guardedSourceAvailable)blockingReasons.push(input.sourceState==='stale'?'SOURCE_STALE':'SOURCE_UNAVAILABLE');
     if(!stored&&status!=='unchanged')blockingReasons.push('PREPARATION_INCOMPLETE');
     if(!canReview)blockingReasons.push('REVIEW_PERMISSION_REQUIRED');
   }
@@ -59,12 +61,17 @@ export function projectCandidateDetail(input:CandidateProjectionInput):Workbench
   if(!readDependenciesCurrent)blockingReasons.push('READ_DEPENDENCY_CHANGED');
   const operations=intent?(stored?.request??intent.request)?.ops.map(op=>({operationId:op.op_id,kind:op.op,collection:'collection' in op?op.collection:null,
     target:'target' in op?op.target:op.op==='add'&&StableId.safeParse(op.value['id']).success?op.value['id'] as string:null,
-    selectable:live&&!intent.derivation&&['add','update','replace','remove','move'].includes(op.op)})):undefined;
+    selectable:live&&!intent.derivation&&!(intent.source.kind==='manual'&&(intent.source.castingSelection||intent.source.voiceCastingSelection||intent.source.appearanceReview||intent.source.shotStructure||intent.source.authorDraft||intent.source.generationPublication||intent.source.adoptedFrameReuse||intent.source.frameAssetSwitch))&&['add','update','replace','remove','move'].includes(op.op)})):undefined;
   return WorkbenchCandidateDetailSchema.parse({contractVersion:1,projectKey,candidateId,applicationId:intent?.applicationId??null,managed:!!intent,status,
     authorId:intent?.actor.id??stored!.request.author.id,authorKey:intent?.actor.key??null,createdAt:intent?.createdAt??null,baseRevision:intent?.expectation.expectedSnapshotRevision??stored!.request.base_revision,
+    ...(intent?.source.kind==='manual'&&intent.source.compensation?{authorKind:intent.actor.kind,compensation:structuredClone(intent.source.compensation)}:{}),
+    ...(intent?.source.kind==='manual'&&intent.source.workbenchAgent?{authorKind:intent.actor.kind,workbenchAgent:structuredClone(intent.source.workbenchAgent)}:{}),
     baseWriteVersion:intent?.expectation.expectedWriteVersion??null,source,snapshotRevision:state.head.revision.number,writeVersion,scope:{kind:'project',id:state.head.project.id},
     differences:stored?differences(state,stored):[],issues:structuredClone(stored?.issues??preparation?.issues??[]),warnings:structuredClone(stored?.warnings??preparation?.warnings??[]),
-    canAdopt:live&&canReview&&readDependenciesCurrent&&!!stored?.preview&&(source.kind!=='development'||source.state==='current'),canReject:live&&canReview,blockingReasons,preparation:structuredClone(preparation),...(intent?.derivation?{derivation:structuredClone(intent.derivation)}:{}),...(operations?{operations}:{}),
+    ...(intent?.source.kind==='manual'&&intent.source.retainedSources!==undefined?{retainedSources:structuredClone(intent.source.retainedSources)}:{}),
+    ...(intent?.source.kind==='manual'&&intent.source.shotStructure!==undefined?{shotStructure:structuredClone(intent.source.shotStructure)}:{}),
+    ...(intent?.source.kind==='manual'&&intent.source.authorDraft!==undefined?{authorDraft:structuredClone(intent.source.authorDraft)}:{}),
+    canAdopt:live&&canReview&&readDependenciesCurrent&&!!stored?.preview&&guardedSourceAvailable&&(source.kind!=='development'||source.state==='current'),canReject:live&&canReview,blockingReasons,preparation:structuredClone(preparation),...(intent?.derivation?{derivation:structuredClone(intent.derivation)}:{}),...(operations?{operations}:{}),
   });
 }
 export function projectPreview({state,writeVersion,result,candidateId}:{state:VersionState;writeVersion:number;result:ChangeResult;candidateId?:string}):WorkbenchPreviewResult{

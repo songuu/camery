@@ -1,0 +1,33 @@
+import {z} from 'zod';
+import {StableId} from '@camery/ir';
+import {ScreenplayLedgerPrepareCommandSchema} from '@camery/ir/screenplay-ledger';
+import {WorkbenchActionReceiptSchema,WorkbenchIssueSchema} from '@camery/ir/workbench';
+import {Hash,Id,Text} from '@camery/script/contracts';
+import {ProjectIdentityScopeSchema} from './contracts.js';
+import {ApplicationActorSchema,ApplicationExpectationSchema} from './intent-contracts.js';
+import {ContinuityNativeMappingSchema} from '@camery/script/continuity/node';
+
+export const CONTINUITY_JOURNAL_BYTES=65536;
+export const CONTINUITY_RECEIPT_BYTES=67108864;
+const stable=StableId.refine(value=>value.length===26);
+export const ContinuityProjectActorSchema=ApplicationActorSchema.extend({kind:z.literal('user')});
+export const ContinuityProjectTargetSchema=z.strictObject({tenantId:stable,projectId:stable});
+export const ContinuityProjectSourceSchema=z.strictObject({command:ScreenplayLedgerPrepareCommandSchema,preparationDigest:Hash,candidateDigest:Hash,reviewDigest:Hash,contextDigest:Hash});
+export const ContinuityProjectIntentKeySchema=z.strictObject({scope:ProjectIdentityScopeSchema,applicationId:Id});
+export const ContinuityProjectChangeKeySchema=z.strictObject({scope:ProjectIdentityScopeSchema,changeId:stable});
+export const ContinuityProjectIntentBodySchema=ContinuityProjectIntentKeySchema.extend({version:z.literal(1),actor:ContinuityProjectActorSchema,target:ContinuityProjectTargetSchema,source:ContinuityProjectSourceSchema,expectation:ApplicationExpectationSchema,commandDigest:Hash,changeId:stable,snapshotId:stable,operationId:stable}).superRefine((value,context)=>{
+  if(value.target.projectId!==value.source.command.nativeProjectId||value.expectation.expectedSnapshotRevision!==value.source.command.expectedSnapshotRevision)context.addIssue({code:'custom',message:'Ledger journal source target and revision'});
+  if(new Set([value.changeId,value.snapshotId,value.operationId]).size!==3)context.addIssue({code:'custom',message:'Ledger journal identities must be distinct'});
+});
+export type ContinuityProjectIntentBody=z.infer<typeof ContinuityProjectIntentBodySchema>;
+export const ContinuityProjectIntentSchema=ContinuityProjectIntentBodySchema.safeExtend({digest:Hash,businessDigest:Hash,createdAt:z.iso.datetime({precision:3})});
+export type ContinuityProjectIntent=z.infer<typeof ContinuityProjectIntentSchema>;
+export const ContinuityProjectDecisionKeySchema=z.strictObject({scope:ProjectIdentityScopeSchema,actorKind:z.literal('user'),actorKey:Id,requestId:Id});
+export const ContinuityProjectDecisionBodySchema=z.strictObject({version:z.literal(1),scope:ProjectIdentityScopeSchema,requestId:Id,actor:ContinuityProjectActorSchema,target:ContinuityProjectTargetSchema,sourceKey:ProjectIdentityScopeSchema.extend({candidateId:Id}),changeId:stable,action:z.enum(['adopt','reject']),adoptionScope:z.strictObject({kind:z.literal('episode'),id:stable}),expectation:ApplicationExpectationSchema,reason:Text(500).nullable(),at:z.iso.datetime({precision:3})}).refine(value=>(value.action==='adopt'?value.reason===null:value.reason!==null)&&value.sourceKey.tenantId===value.scope.tenantId&&value.sourceKey.projectId===value.scope.projectId);
+export type ContinuityProjectDecisionBody=z.infer<typeof ContinuityProjectDecisionBodySchema>;
+export const ContinuityProjectDecisionSchema=ContinuityProjectDecisionBodySchema.safeExtend({digest:Hash,businessDigest:Hash,createdAt:z.iso.datetime({precision:3})});
+export type ContinuityProjectDecision=z.infer<typeof ContinuityProjectDecisionSchema>;
+export const ContinuityProjectReceiptSchema=WorkbenchActionReceiptSchema.safeExtend({issues:z.array(WorkbenchIssueSchema).max(131072),warnings:z.array(WorkbenchIssueSchema).max(131072)});
+export type ContinuityProjectReceipt=z.infer<typeof ContinuityProjectReceiptSchema>;
+export const ContinuityExecutionSchema=z.strictObject({mapping:ContinuityNativeMappingSchema,expectation:ApplicationExpectationSchema});
+export type ContinuityExecution=z.infer<typeof ContinuityExecutionSchema>;

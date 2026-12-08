@@ -1,0 +1,15 @@
+import type {PoolClient} from 'pg';
+import {ProjectApplicationError} from '../projects/intent-contracts.js';
+
+/** Caller holds the common provider_connections row lock. Image-only installations need no voice tables. */
+export async function readCastingProviderCapacity(client:PoolClient,tenantId:string,connectionId:string):Promise<{count:number;capacity:number|null}>{
+  const installed=await client.query<{voice:boolean}>("SELECT to_regclass('camery_voice_casting.provider_permits') IS NOT NULL AS voice");
+  if(installed.rows.length!==1||typeof installed.rows[0]!.voice!=='boolean')throw new ProjectApplicationError('STORAGE_FAILED','shared provider capacity installation');
+  const result=installed.rows[0]!.voice
+    ?await client.query<{count:string;capacity:number|null}>("SELECT count(*)::text AS count,min(maximum_concurrent_jobs) AS capacity FROM (SELECT maximum_concurrent_jobs FROM camery_anchor_casting.provider_permits WHERE tenant_id=$1 AND connection_id=$2 AND state='held' UNION ALL SELECT maximum_concurrent_jobs FROM camery_voice_casting.provider_permits WHERE tenant_id=$1 AND connection_id=$2 AND state='held') AS active",[tenantId,connectionId])
+    :await client.query<{count:string;capacity:number|null}>("SELECT count(*)::text AS count,min(maximum_concurrent_jobs) AS capacity FROM camery_anchor_casting.provider_permits WHERE tenant_id=$1 AND connection_id=$2 AND state='held'",[tenantId,connectionId]);
+  const row=result.rows[0];if(result.rows.length!==1||!row||!/^(0|[1-9][0-9]{0,2})$(?![\s\S])/.test(row.count)||Number(row.count)>64||row.capacity!==null&&(!Number.isSafeInteger(row.capacity)||row.capacity<1||row.capacity>64)||(Number(row.count)===0)!==(row.capacity===null))throw new ProjectApplicationError('STORAGE_FAILED','complete shared image/voice provider capacity');
+  const generationInstalled=await client.query<{installed:boolean}>("SELECT to_regclass('camery_integrations.provider_permits') IS NOT NULL AS installed");if(generationInstalled.rows.length!==1||typeof generationInstalled.rows[0]!.installed!=='boolean')throw new ProjectApplicationError('STORAGE_FAILED','generation shared capacity installation');
+  if(generationInstalled.rows[0]!.installed){const result=await client.query<{count:string;capacity:number|null}>("SELECT count(*)::text AS count,min(maximum_concurrent_jobs) AS capacity FROM camery_integrations.provider_permits WHERE tenant_id=$1 AND connection_id=$2 AND state='held'",[tenantId,connectionId]),other=result.rows[0];if(!other||!/^(0|[1-9][0-9]{0,2})$(?![\s\S])/.test(other.count)||Number(other.count)>64||other.capacity!==null&&(!Number.isSafeInteger(other.capacity)||other.capacity<1||other.capacity>64)||(Number(other.count)===0)!==(other.capacity===null)||Number(row.count)+Number(other.count)>64)throw new ProjectApplicationError('STORAGE_FAILED','complete generation shared capacity');const capacities=[row.capacity,other.capacity].filter((value):value is number=>value!==null);return {count:Number(row.count)+Number(other.count),capacity:capacities.length?Math.min(...capacities):null};}
+  return {count:Number(row.count),capacity:row.capacity};
+}

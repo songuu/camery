@@ -1,0 +1,6 @@
+import type {PostgresOutlineStore} from '@camery/script/outline/node';
+import type {PostgresScreenplayStore} from '@camery/script/screenplay/node';
+import type {PostgresQualityStore,QualityRun} from '@camery/script/quality/node';
+import type {QualityPolicy} from '@camery/script/quality';
+export interface QualityLaunchPreset {readonly policy:QualityPolicy;readonly executions:{readonly story:QualityRun['reviewers']['story']['execution'];readonly continuity:QualityRun['reviewers']['continuity']['execution'];readonly production:QualityRun['reviewers']['production']['execution']};readonly labels:Readonly<Record<'story'|'continuity'|'production',string>>}
+export interface QualityLaunchOptions {readonly tenantId:string;readonly projectId:string;readonly authorId:string;readonly startsEnabled:boolean;readonly revisionsEnabled?:boolean;readonly relayEnabled?:boolean;readonly store:Pick<PostgresQualityStore,'read'|'start'>&Partial<Pick<PostgresQualityStore,'readRevision'|'revise'|'readRelayOutbox'|'readRelaySelected'|'relaySelected'|'readReviewTask'|'ensureReviewTask'>>;readonly outline:Pick<PostgresOutlineStore,'read'>;readonly scripts:Pick<PostgresScreenplayStore,'read'>;readonly presetFor:(projectId:string)=>QualityLaunchPreset|null}

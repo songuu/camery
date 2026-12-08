@@ -22,6 +22,12 @@ const parents=new Set(['episode_id','scene_id','beat_id','shot_id','track_id','r
 const noExpansion=new Set(['scene_ids','episode_ids','only_rendition_ids','setup_episode_id','payoff_episode_id']);
 const key=(ref:Pick<WorkbenchObjectRef,'collection'|'id'>)=>ref.collection+':'+ref.id;
 const compare=(left:ObjectRow,right:ObjectRow)=>key(left.ref)<key(right.ref)?-1:key(left.ref)>key(right.ref)?1:0;
+function takeLineageFor(head:StoryboardPackage,ids:ReadonlySet<string>){
+  if(head.schema_version!=='0.9.0-draft'||!head.shot_take_lineage)return undefined;
+  const rows=head.shot_take_lineage,byId=new Map<string,number[]>();for(const [index,row] of rows.entries())for(const id of [...row.from_ids,...row.to_ids]){const entries=byId.get(id)??[];entries.push(index);byId.set(id,entries);}
+  const queue=[...ids],seenIds=new Set(queue),seenRows=new Set<number>();for(let index=0;index<queue.length;index++)for(const at of byId.get(queue[index]!)??[]){if(seenRows.has(at))continue;seenRows.add(at);const row=rows[at]!;for(const id of [...row.from_ids,...row.to_ids])if(!seenIds.has(id)){seenIds.add(id);queue.push(id);}}
+  return rows.filter((_,index)=>seenRows.has(index)).map(row=>structuredClone(row));
+}
 function fail(code:'INVALID_INPUT'|'INPUT_LIMIT'|'NOT_FOUND'|'STORAGE_FAILED'|'SNAPSHOT_STALE',operation:string):never{throw new ProjectApplicationError(code,operation);}
 
 /** Public metadata is not a media capability. A stored local path never crosses this projection. */
@@ -57,6 +63,38 @@ function relationships(row:ObjectRow,all:Map<string,ObjectRow>):Relation[]{
       else visit(item,path,child);
     }
   };
+  if(row.ref.collection==='director_plans'||row.ref.collection==='blocking_plans'||row.ref.collection==='rhythm_plans'){
+    const basis=row.value['basedOn'] as {readSet:Array<{id:string;version:number}>};
+    for(const [index,pin] of basis.readSet.entries())add(pin.id,`basedOn.readSet[${index}]`,'basedOn',pin.version);
+    return result;
+  }
+  if(row.ref.collection==='shots'&&row.value['blocking']){
+    const binding=row.value['blocking'] as {plan:{id:string;version:number};reference:{kind:string;view?:{id:string;version:number};asset?:{assetId:string;assetVersion:number}}};
+    add(binding.plan.id,'blocking.plan','blocking_plan',binding.plan.version);
+    if(binding.reference.view)add(binding.reference.view.id,'blocking.reference.view','scene_reference',binding.reference.view.version);
+    if(binding.reference.asset)add(binding.reference.asset.assetId,'blocking.reference.asset','scene_asset',binding.reference.asset.assetVersion);
+  }
+  if(row.ref.collection==='anchors'||row.ref.collection==='anchor_views'||row.ref.collection==='anchor_bindings'){
+    const asset=row.value['asset'] as {assetId:string;assetVersion:number}|null|undefined;
+    if(asset)add(asset.assetId,'asset','asset',asset.assetVersion);
+    const root=row.value['root'] as {id:string;version:number}|undefined;
+    if(root)add(root.id,'root','root',root.version);
+    const production=row.value['production'] as {kind:string;scene?:{id:string;version:number};location?:{id:string;version:number}}|undefined;
+    if(production?.kind==='scene'){
+      if(production.scene)add(production.scene.id,'production.scene','scene',production.scene.version);
+      if(production.location)add(production.location.id,'production.location','location',production.location.version);
+    }
+    if(production?.kind==='voice'){
+      const voice=production as unknown as {character:{id:string;version:number}|null;source:{kind:string;referenceAudio?:{assetId:string;assetVersion:number}}};
+      if(voice.character)add(voice.character.id,'production.character','character',voice.character.version);
+      const reference=voice.source.referenceAudio;if(reference)add(reference.assetId,'production.source.referenceAudio','asset',reference.assetVersion);
+    }
+    const target=row.value['target'] as {id:string;version:number}|undefined;
+    if(target)add(target.id,'target','target',target.version);
+    const refs=row.value['references'] as {id:string;version:number}[]|undefined;
+    for(const [index,ref] of (refs??[]).entries())add(ref.id,`references[${index}]`,'references',ref.version);
+    return result;
+  }
   visit(row.value,'','');return result;
 }
 function scopeFor(head:StoryboardPackage,query:WorkbenchReadQuery):Scope{
@@ -67,6 +105,15 @@ function scopeFor(head:StoryboardPackage,query:WorkbenchReadQuery):Scope{
   return scene?{kind:'scene',id:scene.id}:episode?{kind:'episode',id:episode.id}:{kind:'project',id:head.project.id};
 }
 function owner(row:ObjectRow,all:Map<string,ObjectRow>):{scene?:string;episode?:string}{
+  if(row.ref.collection==='rhythm_plans')return {episode:(row.value['basedOn'] as {episode:{id:string}}).episode.id};
+  if(row.ref.collection==='director_plans'||row.ref.collection==='blocking_plans'){
+    const basis=row.value['basedOn'] as {scene:{id:string};episode:{id:string}};
+    return {scene:basis.scene.id,episode:(all.get(basis.scene.id)?.value['episode_id'] as string|undefined)??basis.episode.id};
+  }
+  if(row.ref.collection==='anchor_bindings'){
+    const target=row.value['target'] as {id:string;version:number}|undefined,original=target?all.get(target.id):undefined;
+    return original&&original.ref.version===target?.version&&(original.ref.collection==='panels'||original.ref.collection==='shots')?owner(original,all):{};
+  }
   const value=row.value;let scene:string|undefined;let episode:string|undefined;
   if(row.ref.collection==='episodes')episode=row.ref.id;
   else if(['scenes','episode_plans','outline_episode_plans','episode_state_snapshots','continuity_snapshots','audio_cues'].includes(row.ref.collection)&&typeof value['episode_id']==='string')episode=value['episode_id'];
@@ -84,6 +131,11 @@ function owner(row:ObjectRow,all:Map<string,ObjectRow>):{scene?:string;episode?:
   return {...(scene?{scene}:{}),...(episode?{episode}:{})};
 }
 function inRendition(row:ObjectRow,renditionId:string|undefined,all:Map<string,ObjectRow>):boolean{
+  if(row.ref.collection==='anchor_bindings'){
+    if(!renditionId)return true;
+    const target=row.value['target'] as {id:string;version:number}|undefined,original=target?all.get(target.id):undefined;
+    return !!original&&original.ref.version===target?.version&&(original.ref.collection==='panels'||original.ref.collection==='shots')&&inRendition(original,renditionId,all);
+  }
   if(!renditionId)return true;if(row.ref.collection==='renditions')return row.ref.id===renditionId;
   if(row.ref.collection==='panels'||row.ref.collection==='shot_takes'){
     const shot=typeof row.value['shot_id']==='string'?all.get(row.value['shot_id']):undefined;return shot?.value['rendition_id']===renditionId;
@@ -94,7 +146,7 @@ function inRendition(row:ObjectRow,renditionId:string|undefined,all:Map<string,O
 function select(head:StoryboardPackage,all:Map<string,ObjectRow>,relations:Map<string,Relation[]>,scope:Scope,query:WorkbenchReadQuery):Map<string,'owned'|'context'>{
   const selected=new Map<string,'owned'|'context'>();
   const outlineEpisodes=new Set<string>(),outlineBeats=new Set<string>();
-  if(scope.kind==='episode'&&(head.schema_version==='0.7.0-draft'||head.schema_version==='0.8.0-draft')){
+  if(scope.kind==='episode'&&(head.schema_version==='0.7.0-draft'||head.schema_version==='0.8.0-draft'||head.schema_version==='0.9.0-draft')){
     for(const episode of head.outline_episode_plans)if(episode.episode_id===scope.id){outlineEpisodes.add(episode.id);for(const beat of episode.beats)outlineBeats.add(beat.id);}
   }
   for(const row of all.values()){
@@ -140,6 +192,7 @@ export function projectReadSnapshot(input:Input):WorkbenchSnapshot{
       rows:selectedPage.map(row=>({ref:{...row.ref},role:selected.get(row.ref.id)!,value:redactReadObject(row.ref.collection,row.value)})),
       relations:selectedPage.flatMap(row=>relations.get(row.ref.id)??[]),
       lineage:head.shot_lineage.filter(row=>[...row.from_ids,...row.to_ids].some(id=>ids.has(id))).map(row=>structuredClone(row)),
+      ...(head.schema_version==='0.9.0-draft'&&head.shot_take_lineage?{takeLineage:takeLineageFor(head,ids)}:{}),
       locks:head.locks.filter(row=>ids.has(row.target)||ids.has(row.id)).map(row=>({ref:{collection:'locks' as const,id:row.id,version:row.version},target:row.target,fields:[...row.fields],ownerId:row.owner_id,reason:row.reason})),
     };
   };

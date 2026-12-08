@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {ChangeSetV07,ChangeSetV08} from '@camery/ir';
+import {ChangeSetV07,ChangeSetV08,ChangeSetV09} from '@camery/ir';
 import type {PoolClient} from 'pg';
 import {ScreenplayNativeMappingSchema,ScreenplayNativeIdentitySchema,readScreenplayNativeIntentForChange} from '@camery/script/screenplay/node';
 import type {ScreenplayHost} from '@camery/script/screenplay/node';
@@ -10,7 +10,7 @@ import {SCREENPLAY_RECEIPT_BYTES,ScreenplayProjectReceiptSchema,ScreenplayProjec
 import type {ScreenplayProjectIntent,ScreenplayProjectDecision,ScreenplayProjectReceipt} from './screenplay-intent-contracts.js';
 
 const REQUEST_BYTES=8388608;
-const Request=z.discriminatedUnion('schema_version',[ChangeSetV07,ChangeSetV08]);
+const Request=z.discriminatedUnion('schema_version',[ChangeSetV07,ChangeSetV08,ChangeSetV09]);
 export const captureScreenplayRequest=(input:unknown)=>captureProjectCommand(Request,input,'screenplay actual native request',REQUEST_BYTES);
 const NativeInput=z.strictObject({key:ScreenplayProjectIntentBodySchema.shape.sourceKey,mapping:ScreenplayNativeMappingSchema,ids:z.array(ScreenplayNativeIdentitySchema).max(40000),expectation:ScreenplayProjectIntentBodySchema.shape.expectation});
 export const captureScreenplayExecution=(input:unknown)=>captureProjectCommand(NativeInput,input,'screenplay actual native mapping',SCREENPLAY_RECEIPT_BYTES);

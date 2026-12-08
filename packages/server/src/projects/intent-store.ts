@@ -9,6 +9,7 @@ import {ProjectIdentityScopeSchema} from './contracts.js';
 import type {PersistedChangeResult,VersionTransactionReceipt,VersionTransactionContext} from '@camery/versioning/node';
 import {APPLICATION_BYTES,CandidateIntentKeySchema,CandidateChangeKeySchema,CandidateIntentBodySchema,CandidateIntentSchema,DecisionIntentKeySchema,DecisionIntentBodySchema,DecisionIntentSchema,ProjectActionReceiptSchema,ProjectApplicationError} from './intent-contracts.js';
 import type {CandidateIntentBody,CandidateIntent,DecisionIntentBody,DecisionIntent,ProjectActionReceipt} from './intent-contracts.js';
+import {readAgentCandidateHeaders,type AgentCandidateHeadersQuery} from './agent-candidate-headers.js';
 
 type IntentRow={record:unknown;digest:string;business_digest:string;created_at:Date|string};
 type CandidateRow=IntentRow&{tenant_id:string;project_id:string;application_id:string;actor_kind:string;actor_key:string;ir_actor_id:string;ir_tenant_id:string;ir_project_id:string;change_id:string};
@@ -28,13 +29,15 @@ function catalogCursor(value:string,scope:string):z.infer<typeof CatalogCursor>{
 type ReceiptRow={record:unknown;digest:string;intent_digest:string};
 type QueryClient=Pick<PoolClient,'query'>;
 function capture<S extends z.ZodType>(schema:S,input:unknown):Readonly<z.infer<S>>{
-  try{const parsed=schema.safeParse(snapshotJson(input,APPLICATION_BYTES));if(parsed.success)return freeze(parsed.data);}
+  try{const parsed=schema.safeParse(snapshotJson(input,APPLICATION_BYTES,65536));if(parsed.success)return freeze(parsed.data);}
   catch(error){if(error instanceof JsonBoundaryError&&error.code==='INPUT_LIMIT')throw new ProjectApplicationError('INPUT_LIMIT','intent boundary');}
   throw new ProjectApplicationError('INVALID_INPUT','intent boundary');
 }
-export function projectIntentDigest(input:unknown):string{return createHash('sha256').update(canonical(snapshotJson(input,APPLICATION_BYTES))).digest('hex');}
+export function projectIntentDigest(input:unknown):string{return createHash('sha256').update(canonical(snapshotJson(input,APPLICATION_BYTES,65536))).digest('hex');}
 function omit(value:object,keys:readonly string[]):Record<string,unknown>{return Object.fromEntries(Object.entries(value).filter(([key])=>!keys.includes(key)));}
 function candidateBusiness(body:CandidateIntentBody):string{
+  // Native allocation may race, but the immutable author revision and command identity select one durable winner.
+  if(body.source.kind==='manual'&&body.source.authorDraft)return projectIntentDigest({scope:body.scope,applicationId:body.applicationId,actor:body.actor,target:body.target,commandDigest:body.commandDigest,expectation:body.expectation,authorDraft:body.source.authorDraft});
   return projectIntentDigest({...omit(body,['changeId','request']),request:body.request?{...omit(body.request,['id','ops']),ops:body.request.ops.map(op=>omit(op,['op_id']))}:null});
 }
 const decisionBusiness=(body:DecisionIntentBody)=>projectIntentDigest(omit(body,['at']));
@@ -93,6 +96,7 @@ function decisionExecution(intent:DecisionIntent,receipt:ProjectActionReceipt,co
 /** Append-only command/receipt authority. Authentication and source verification belong to the trusted application, never these JSON records. */
 export class PostgresProjectIntents{
   constructor(private readonly pool:Pool){}
+  readAgentCandidateHeaders(input:AgentCandidateHeadersQuery){return readAgentCandidateHeaders(this.pool,input);}
   /** Read-only hints. Detail and mutations still validate complete intent/receipt digests and current authority. */
   async listCandidateHeaders(input:ProjectCandidateCatalogQuery):Promise<WorkbenchCandidatePage>{
     const command=capture(CatalogQuery,input);const limit=command.limit??20;
@@ -147,13 +151,15 @@ export class PostgresProjectIntents{
   async findCandidate(input:unknown):Promise<CandidateIntent|null>{const key=capture(CandidateIntentKeySchema,input);return safe('read candidate intent',()=>this.candidate(this.pool,key));}
   async candidateForChange(input:unknown):Promise<CandidateIntent|null>{const key=capture(CandidateChangeKeySchema,input);return safe('read change intent',()=>this.changeOn(this.pool,key));}
   async findDecision(input:unknown):Promise<DecisionIntent|null>{const key=capture(DecisionIntentKeySchema,input);return safe('read decision intent',()=>this.decision(this.pool,key));}
-  async putCandidate(input:unknown):Promise<CandidateIntent>{
+  async putCandidate(input:unknown,registerAuthorDraft?:(client:PoolClient,intent:CandidateIntent)=>Promise<void>):Promise<CandidateIntent>{
     const body=capture(CandidateIntentBodySchema,input);if(body.request&&Buffer.byteLength(canonical(body.request),'utf8')>524288)throw new ProjectApplicationError('INPUT_LIMIT','candidate request');const digest=projectIntentDigest(body);const business=candidateBusiness(body);const key={scope:body.scope,applicationId:body.applicationId};
+    if((body.source.kind==='manual'&&!!body.source.authorDraft)!==!!registerAuthorDraft)throw new ProjectApplicationError('SOURCE_POLICY_MISSING','author draft requires atomic registration');
     return this.transaction(async client=>{
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[JSON.stringify(['camery_projects:candidate',...scopeValues(body.scope),body.applicationId])]);
       const existing=await this.candidate(client,key);if(existing){if(existing.businessDigest!==business)throw new ProjectApplicationError('CONFLICT','candidate identity');return existing;}
       const result=await client.query<CandidateRow>(`INSERT INTO camery_projects.candidate_intents(tenant_id,project_id,application_id,actor_kind,actor_key,ir_actor_id,ir_tenant_id,ir_project_id,change_id,record,digest,business_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12) RETURNING ${candidateFields}`,[...scopeValues(body.scope),body.applicationId,body.actor.kind,body.actor.key,body.actor.id,body.target.tenantId,body.target.projectId,body.changeId,canonical(body),digest,business]);
       const row=one(result.rows);if(!row)throw new ProjectApplicationError('STORAGE_FAILED','insert candidate intent');const saved=candidateRecord(row,key);
+      if(registerAuthorDraft)await registerAuthorDraft(client,saved);
       if(!body.request)await this.savePreparation(client,saved,capture(ProjectActionReceiptSchema,{version:1,changeId:body.changeId,status:'unchanged',snapshotRevision:body.expectation.expectedSnapshotRevision,writeVersion:body.expectation.expectedWriteVersion,issues:[],warnings:[],adoption:null,rejection:null}));return saved;
     });
   }

@@ -1,6 +1,6 @@
 import type {Pool} from 'pg';
 import {z} from 'zod';
-import {StableId,StoryboardPackage,StoryboardPackageV06,validatePackage} from '@camery/ir';
+import {StableId,StoryboardPackage,StoryboardPackageV09,validatePackage} from '@camery/ir';
 import type {StoryboardPackage as Package} from '@camery/ir';
 import {WorkbenchCollectionSchema} from '@camery/ir/workbench';
 import {freeze} from '@camery/methods';
@@ -24,7 +24,7 @@ const header={tenant_id:stable,project_id:stable,head_revision:numeric(),write_v
 const headSchema=z.strictObject({...header,package_id:stable,pending_count:numeric(true),package:z.unknown()});
 const historySchema=z.strictObject({...header,object_id:stable.nullable(),version:numeric().nullable(),parent_version:numeric().nullable(),snapshot_revision:numeric().nullable(),change_id:stable.nullable(),record:z.unknown()});
 const revisionSchema=z.strictObject({collection:WorkbenchCollectionSchema,object_id:stable,version:positive,parent_version:positive.nullable(),snapshot_revision:positive,change_set_id:stable.nullable(),value:z.record(z.string(),z.unknown()).nullable()});
-const definitions:Record<string,z.ZodType>=StoryboardPackageV06.shape;
+const definitions:Record<string,z.ZodType>=StoryboardPackageV09.shape;
 function capture<S extends z.ZodType>(schema:S,input:unknown):z.infer<S>{
   try{return freeze(schema.parse(snapshotJson(input,8192))) as z.infer<S>;}
   catch{throw new ProjectApplicationError('INVALID_INPUT','read store input');}

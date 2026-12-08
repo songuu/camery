@@ -18,7 +18,14 @@ const Text = z.strictObject({ label: z.string().trim().min(1).max(200), baseUrl:
   allowPrivateNetworks: z.boolean().default(false), allowInsecureHttp: z.boolean().default(false),
   currency: ExecutionSchema.shape.currency, reservation: ExecutionSchema.shape.reservation,
   pricing: ExecutionSchema.shape.pricing, limits: ExecutionSchema.shape.limits });
-export type BibleTextConfig = Readonly<z.infer<typeof Text> & { modeDigest: string; token: string }>;
+export type BibleTextProfile = Readonly<z.infer<typeof Text> & { modeDigest: string }>;
+export type BibleTextConfig = Readonly<BibleTextProfile & { token: string }>;
+// oxlint-disable-next-line eslint/no-control-regex -- Runtime header credentials are bounded plain data and never logged.
+export const BibleTextConfigSchema=Text.extend({modeDigest:ExecutionSchema.shape.modeDigest,token:z.string().min(1).max(8192).regex(/^[^\u0000-\u001f\u007f]+$(?![\s\S])/)});
+/** Shared physical identity for preparation and explicit model hosts; prices and reservations remain in the execution pin. */
+export function bibleTextModeDigest(profile:Pick<BibleTextProfile,'baseUrl'|'connectionId'|'modelIdentity'|'structuredOutput'|'timeoutMs'|'allowPrivateNetworks'|'allowInsecureHttp'>):string{
+  return digest({version:1,baseUrl:profile.baseUrl,connectionId:profile.connectionId,modelIdentity:profile.modelIdentity,structuredOutput:profile.structuredOutput,timeoutMs:profile.timeoutMs,allowPrivateNetworks:profile.allowPrivateNetworks,allowInsecureHttp:profile.allowInsecureHttp});
+}
 export interface BibleDeploymentConfig {
   readonly tenantId: string; readonly projectId: string; readonly bibleDatabaseUrl: string; readonly taskDatabaseUrl: string;
   readonly text: BibleTextConfig | null; readonly workerId: string; readonly pollMs: number; readonly runsPerRound: number;
@@ -34,6 +41,15 @@ async function readFile(path: string): Promise<string> {
     if (bytes.length > 8192) throw new Error();
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\r?\n$/, '');
   } finally { await handle.close(); }
+}
+/** Same physical profile pin for worker and API preparation; this reader never opens a credential file. */
+export async function readBibleTextProfile(file:string):Promise<BibleTextProfile>{
+  try{
+    const parsed=Text.parse(JSON.parse(await readFile(file)));
+    const modeDigest=bibleTextModeDigest(parsed);
+    executionForChunks({connectionId:parsed.connectionId,modelIdentity:parsed.modelIdentity,modeDigest,evidence:'live_model',modelTier:'economy',currency:parsed.currency,reservation:parsed.reservation,...(parsed.pricing?{pricing:parsed.pricing}:{}),limits:parsed.limits},1);
+    return Object.freeze({...parsed,reservation:Object.freeze(parsed.reservation),limits:Object.freeze(parsed.limits),...(parsed.pricing?{pricing:Object.freeze(parsed.pricing)}:{}),modeDigest});
+  }catch{throw new Error('Invalid text profile configuration');}
 }
 /** Call before any startup await: the synchronous prefix captures all declared environment data. */
 export async function readBibleConfig(env: Record<string, string | undefined>): Promise<BibleDeploymentConfig | null> {
@@ -55,15 +71,11 @@ export async function readBibleConfig(env: Record<string, string | undefined>): 
     const taskDatabaseUrl = loadServerConfig({ CAMERY_TENANT_ID: data.tenantId, CAMERY_DATABASE_URL: await readFile(data.taskFile) }).databaseUrl;
     let text: BibleTextConfig | null = null;
     if (data.textFile && data.tokenFile) {
-      const parsed = Text.parse(JSON.parse(await readFile(data.textFile)));
+      const profile = await readBibleTextProfile(data.textFile);
       const token = await readFile(data.tokenFile);
       // oxlint-disable-next-line eslint/no-control-regex -- Header credentials must never contain controls.
       if (!token || /[\u0000-\u001f\u007f]/.test(token)) throw new Error();
-      const modeDigest = digest({ version: 1, baseUrl: parsed.baseUrl, connectionId: parsed.connectionId, modelIdentity: parsed.modelIdentity,
-        structuredOutput: parsed.structuredOutput, timeoutMs: parsed.timeoutMs, allowPrivateNetworks: parsed.allowPrivateNetworks, allowInsecureHttp: parsed.allowInsecureHttp });
-      executionForChunks({ connectionId: parsed.connectionId, modelIdentity: parsed.modelIdentity, modeDigest, evidence: 'live_model', modelTier: 'economy',
-        currency: parsed.currency, reservation: parsed.reservation, ...(parsed.pricing ? { pricing: parsed.pricing } : {}), limits: parsed.limits }, 1);
-      text = Object.freeze({ ...parsed, reservation: Object.freeze(parsed.reservation), limits: Object.freeze(parsed.limits), ...(parsed.pricing ? { pricing: Object.freeze(parsed.pricing) } : {}), modeDigest, token });
+      text = Object.freeze({ ...profile, token });
     }
     return Object.freeze({ tenantId: data.tenantId, projectId: data.projectId, bibleDatabaseUrl, taskDatabaseUrl, text, workerId: data.workerId, pollMs: data.pollMs, runsPerRound: data.runsPerRound });
   } catch { throw new Error('Invalid Bible configuration'); }

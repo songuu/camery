@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {accessId} from '@camery/access';
 import {snapshotEnvironment} from '../secret-config.js';
 import {loadServerConfig} from '../config.js';
+import {explicitPostgresAuthority as authority} from '../postgres-authority.js';
 import type {OutlineDeploymentConfig} from '../outline-config.js';
 import {readProjectDatabaseSecret} from './config.js';
 import type {ProjectDeploymentConfig} from './config.js';
@@ -11,14 +12,6 @@ export interface OutlineAdoptionDeployment extends OutlineAdoptionConfig{readonl
 const keys=['CAMERY_TENANT_ID','CAMERY_OUTLINE_ADOPTION_ENABLED','CAMERY_OUTLINE_ADOPTION_DATABASE_URL_FILE','CAMERY_OUTLINE_ADOPTION_DATABASE_URL'] as const;
 // oxlint-disable-next-line eslint/no-control-regex -- Deployment paths must be own bounded data before opening a file.
 const SecretPath=z.string().min(1).max(4096).regex(/^[^\u0000-\u001f\u007f]+$(?![\s\S])/);
-const allowedOptions=new Set(['ssl','sslmode','sslcert','sslkey','sslrootcert','sslpassword','sslnegotiation','application_name','connect_timeout']);
-/** pg query parameters can override URL host/user. Compare only explicit authorities and a fixed connection-option allowlist. */
-function authority(value:string){
-  const url=new URL(value),seen=new Set<string>();
-  if(!['postgres:','postgresql:'].includes(url.protocol)||!url.hostname||!url.username||url.pathname.length<=1||url.hash)throw new Error();
-  for(const [key] of url.searchParams){if(!allowedOptions.has(key)||seen.has(key))throw new Error();seen.add(key);}
-  return {user:decodeURIComponent(url.username),host:decodeURIComponent(url.hostname).toLowerCase(),port:url.port||'5432',database:decodeURI(url.pathname.slice(1))};
-}
 export function assertOutlineAdoptionAuthority(readerUrl:string,adopterUrl:string):void{
   try{const reader=authority(readerUrl),adopter=authority(adopterUrl);if(reader.user===adopter.user||reader.host!==adopter.host||reader.port!==adopter.port||reader.database!==adopter.database)throw new Error();}
   catch{throw new Error('Invalid Outline adoption storage');}

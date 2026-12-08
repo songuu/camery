@@ -1,5 +1,7 @@
 # NestJS / Fastify 认证 API 骨架
 
+阶段 2 作者草稿／个人布局的显式安装 CLI 与分发资源见[工作台存储安装说明](../../deploy/workbench-drafts.md)。安装命令不会随 API 启动执行；本轮仅写入源码，尚未运行安装或验收。
+
 ## T1.3 原创开发应用
 
 `CAMERY_DEVELOPMENT_ENABLED=1`显式开启原创开发，默认关闭。它与认证身份使用独立数据/任务连接池，启动只校验角色，不安装schema或授予能力。可信配置与同镜像`development-worker.mjs`宿主见[部署说明](../../deploy/development.md)。没有文本模型时仍能保存与恢复创意、查看和审阅历史候选；不能开始新生成。
@@ -101,3 +103,9 @@ pnpm start:api
 worker 必须使用不同于 API/安装者的[固定最小权限身份](WORKER-POSTGRES.md)。默认只创建进程内脱敏追踪，不输出来源/候选/凭据或安装网络 exporter。通用多树/角色调度、认证 HTTP 审阅入口及 UI 仍待应用服务接入；本入口是阶段 0 固定章节制片骨架。
 
 阶段1另有独立[`bible-worker.mjs`](BIBLE-POSTGRES.md)：固定项目、真实文本模式、逐块预算任务与有界公平扫描。Bible HTTP/审阅UI复用现有认证并使用独立数据及任务连接池；与上述阶段0章节worker分别部署。新入口已编入同一镜像，默认不启用；没有文本配置时API允许审阅已有结果，worker拒绝启动，不能回退为合成模型。
+
+每日趋势简报另有默认关闭的 [`trend-digest.mjs`](../../deploy/trend-digest.md) 源码入口：固定租户、配置与原起始日，精确分发已有 Durable 日报任务，独立部署和关闭两池，不领取其他业务队列。包脚本和构建配置已写入，尚未构建、启动或验收。
+
+趋势开发／审片另有默认关闭的 [`trend-review.mjs`](../../deploy/trend-review.md) 源码入口：固定可信任务清单，复用现有来源、会话和实际 live 模型，保留原预算／付费 journal，精确分发并在原 attempt 收尾后释放资源。配置、包脚本和构建入口已写入，尚未启动或验收。
+
+趋势审阅创建 API 可通过[独立开关](../../deploy/trend-review-start.md)接入 main：借用真实来源 reader，只保存原意图／读取原回执；公开文本 profile 与 worker 共用摘要逻辑，不读取模型 token。该接线已写源码，未启用或验收。

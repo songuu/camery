@@ -1,0 +1,26 @@
+import {Asset} from '@camery/ir';
+import {StoryboardPackageV09} from '@camery/ir/anchor-native-schema';
+import {validateAnchorNativePackage} from '@camery/ir/anchor-native-validate';
+import {ModelShootabilitySourceSchema,MODEL_SHOOTABILITY_SOURCE_BYTES,type ModelShootabilityQuery} from '@camery/ir/model-shootability';
+import type {StoredVersionState} from '@camery/versioning/node';
+import {captureProjectCommand,projectCommandDigest} from './project-command-data.js';
+import {ProjectApplicationError} from './intent-contracts.js';
+import {jsonEqual} from '@camery/ir/storyboard-native-match';
+
+/** Full current generation membership plus exact owned asset history; local file paths never enter the projection. */
+export function collectModelShootabilitySource(projectKey:string,stored:StoredVersionState,query:ModelShootabilityQuery){
+  const parsed=StoryboardPackageV09.safeParse(stored.state.head);if(!parsed.success)throw new ProjectApplicationError('SCHEMA_UPGRADE_REQUIRED','model assessment source');const head=parsed.data;
+  if(head.project.id!==query.expectedProjectId||head.revision.number!==query.expectedSnapshotRevision||stored.writeVersion!==query.expectedWriteVersion||head.revision.status!=='adopted')throw new ProjectApplicationError('CONFLICT','model assessment actual dual versions');if(!validateAnchorNativePackage(head).valid)throw new ProjectApplicationError('INVALID_INPUT','model assessment actual graph');
+  const selected=head.shots.find(row=>row.id===query.shot.id);if(!selected)throw new ProjectApplicationError('NOT_FOUND','model assessment actual shot');if(selected.version!==query.shot.version)throw new ProjectApplicationError('CONFLICT','model assessment exact shot');
+  const segment=query.segment?head.segments.find(row=>row.id===query.segment!.id):null;if(query.segment&&(!segment||segment.version!==query.segment.version))throw new ProjectApplicationError('CONFLICT','model assessment exact current segment');if(segment&&segment.rendition_id!==selected.rendition_id)throw new ProjectApplicationError('CONFLICT','model assessment segment rendition');
+  const takes=segment?head.shot_takes.filter(row=>row.status!=='rejected'&&row.segment_revision_id.id===segment.id&&row.segment_revision_id.version===segment.version):[],shotIds=new Set([selected.id,...takes.map(row=>row.shot_id)]),shots=head.shots.filter(row=>shotIds.has(row.id)).toSorted((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),beats=new Set(shots.flatMap(row=>row.beat_refs)),lines=head.lines.filter(row=>beats.has(row.beat_id)).toSorted((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),rendition=head.renditions.find(row=>row.id===selected.rendition_id);
+  if(!rendition||shots.length!==shotIds.size)throw new ProjectApplicationError('STORAGE_FAILED','complete model assessment membership');
+  if(shots.length>128||takes.length>512||lines.length>1024)throw new ProjectApplicationError('INPUT_LIMIT','complete active generation membership');
+  const assets=new Map<string,ReturnType<typeof Asset.parse>>(),current=new Map(head.assets.map(row=>[row.id,row.version])),key=(id:string,version:number)=>id+'/'+version,needed=new Set(query.inputs.map(row=>key(row.asset.id,row.asset.version)));
+  const remember=(value:unknown)=>{const parsed=Asset.safeParse(value);if(!parsed.success)throw new ProjectApplicationError('STORAGE_FAILED','owned model input declaration');const identity=key(parsed.data.id,parsed.data.version),before=assets.get(identity);if(before&&!jsonEqual(before,parsed.data))throw new ProjectApplicationError('STORAGE_FAILED','contradictory exact input declarations');assets.set(identity,parsed.data);};
+  for(const row of stored.state.revisions)if(row.collection==='assets'&&row.value&&row.snapshot_revision<=head.revision.number&&needed.has(key(row.object_id,row.version))){if(row.value['id']!==row.object_id||row.value['version']!==row.version)throw new ProjectApplicationError('STORAGE_FAILED','owned input history identity');remember(row.value);}
+  for(const row of head.assets)if(needed.has(key(row.id,row.version)))remember(row);
+  const inputAssets=query.inputs.map(input=>{const row=assets.get(key(input.asset.id,input.asset.version));if(!row)throw new ProjectApplicationError('NOT_FOUND','exact owned model input');return {id:row.id,version:row.version,currentVersion:current.get(row.id)??null,mediaType:row.media_type,status:row.status,sha256:row.status==='ready'?row.file.sha256:null,measuredSeconds:row.measured_seconds??null};});
+  const read=new Map([...shots,...takes,...lines,rendition,...(segment?[segment]:[]),...inputAssets].map(row=>[key(row.id,row.version),{id:row.id,version:row.version}]));
+  return captureProjectCommand(ModelShootabilitySourceSchema,{projectKey,projectId:head.project.id,packageId:head.package_id,snapshotRevision:head.revision.number,writeVersion:stored.writeVersion,packageDigest:projectCommandDigest(head,67108864,'model assessment actual full package'),shot:query.shot,segment:segment??null,rendition,shots,takes,lines,inputAssets,readSet:[...read.values()].toSorted((a,b)=>a.id<b.id?-1:a.id>b.id?1:a.version-b.version),association:segment?takes.some(row=>row.shot_id===selected.id)?'exact_take':'unbound':'no_segment'},'complete model assessment native source',MODEL_SHOOTABILITY_SOURCE_BYTES);
+}
