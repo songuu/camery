@@ -24,7 +24,7 @@ export type SourceWindow=z.infer<typeof SourceWindowSchema>;
 export const SourceUnitDirectorySchema=z.strictObject({documentId:Id,kind:z.enum(['novel','script']),revision:Integer.min(1),sourceDigest:Digest,totalCharacters:Integer.max(16_000_000),unitCount:Integer.max(100_001),filter:z.enum(['all','headings']),total:Integer.max(100_001),items:z.array(z.strictObject({ordinal:Integer,kind:z.enum(['frontmatter','chapter','scene','action','character','dialogue','parenthetical','transition','note','lyric','section','synopsis','title','unknown']),title:z.string().max(120),speaker:z.string().max(120).nullable(),labelTruncated:z.boolean(),start:Integer,end:Integer})).max(50),nextAfterOrdinal:Integer.nullable()});
 export type SourceUnitDirectory=z.infer<typeof SourceUnitDirectorySchema>;
 export const SourceImportPreviewSchema = z.strictObject({
-  title: z.string().min(1).max(200), format: z.enum(['novel','fountain','csv','tsv','docx']),
+  title: z.string().min(1).max(200), format: z.enum(['novel','fountain','csv','tsv','docx','epub','mobi','pdf']),
   sourceDigest: Digest, originalDigest: Digest, totalCharacters: Integer.min(1).max(16_000_000), unitCount: Integer.min(1).max(100_001),
   counts: z.array(z.strictObject({kind: SourceUnitDirectorySchema.shape.items.element.shape.kind, count: Integer.min(1).max(100_001)})).max(14),
   warnings: z.array(z.string().max(128)).max(64),
@@ -44,7 +44,7 @@ const SourceIssueLocator = z.discriminatedUnion('kind',[
 ]);
 export const SourcePreflightV1Schema = z.strictObject({
   version:z.literal(1),
-  sourceRef:z.strictObject({documentId:Id,title:z.string().min(1).max(200),kind:z.enum(['novel','script']),format:z.enum(['novel','fountain','csv','tsv','docx']),revision:Integer.min(1),sourceDigest:Digest,originalDigest:Digest,offsetUnit:z.literal('utf16'),totalCharacters:Integer.min(1).max(16_000_000),unitCount:Integer.min(1).max(100_001)}),
+  sourceRef:z.strictObject({documentId:Id,title:z.string().min(1).max(200),kind:z.enum(['novel','script']),format:z.enum(['novel','fountain','csv','tsv','docx','epub','mobi','pdf']),revision:Integer.min(1),sourceDigest:Digest,originalDigest:Digest,offsetUnit:z.literal('utf16'),totalCharacters:Integer.min(1).max(16_000_000),unitCount:Integer.min(1).max(100_001)}),
   selectedRanges:z.array(SelectedSourceRange).min(1).max(128),
   counts:z.strictObject({selectedUnits:Integer.min(1).max(100_001),selectedCharacters:Integer.min(1).max(16_000_000),byKind:z.array(z.strictObject({kind:SourceUnitDirectorySchema.shape.items.element.shape.kind,count:Integer.min(1).max(100_001)})).max(14)}),
   issues:z.array(z.strictObject({code:z.string().max(128),severity:z.enum(['block','warn']),locator:SourceIssueLocator,messageKey:z.enum(['source.import_warning','source.unknown_unit'])})).max(200),
@@ -63,7 +63,7 @@ export const SourceSearchQuerySchema=SourcePreflightQuerySchema.safeExtend({lite
 export type SourceSearchQuery=z.infer<typeof SourceSearchQuerySchema>;
 export const SourceSearchPageSchema=z.strictObject({version:z.literal(1),sourceRef:SourcePreflightV1Schema.shape.sourceRef,selectedRanges:SourcePreflightV1Schema.shape.selectedRanges,literal:SourceSearchQuerySchema.shape.literal,total:Integer.max(16_000_000),items:z.array(z.strictObject({index:Integer.max(15_999_999),rangeIndex:Integer.max(127),start:Integer,end:Integer.min(1),excerpt:z.strictObject({start:Integer,end:Integer.min(1),text:z.string().max(386)}).refine(value=>value.end-value.start===value.text.length)})).max(50),nextAfterIndex:Integer.max(15_999_999).nullable(),readOnly:z.literal(true),approval:z.literal('not_checked')}).refine(value=>value.items.every((item,index)=>item.index<value.total&&item.start<item.end&&(index===0||item.index===value.items[index-1]!.index+1&&item.start>value.items[index-1]!.start))&&(value.nextAfterIndex===null||value.items.length>0&&value.nextAfterIndex===value.items.at(-1)!.index&&value.nextAfterIndex<value.total-1));
 export type SourceSearchPage=z.infer<typeof SourceSearchPageSchema>;
-const SummaryShape = { documentId: Id, title: z.string().max(200), kind: z.enum(['novel','script']), format: z.enum(['novel','fountain','csv','tsv','docx']), revision: Integer.min(1) };
+const SummaryShape = { documentId: Id, title: z.string().max(200), kind: z.enum(['novel','script']), format: z.enum(['novel','fountain','csv','tsv','docx','epub','mobi','pdf']), revision: Integer.min(1) };
 export const SourceSummarySchema: z.ZodType<SourceSummary> = z.strictObject(SummaryShape);
 export const SourceListSchema: z.ZodType<SourceList> = z.strictObject({ items: z.array(SourceSummarySchema).max(50), nextCursor: z.string().max(136).nullable() });
 export const SourcePageSchema: z.ZodType<SourcePage> = z.strictObject({ ...SummaryShape, sourceDigest: Digest, originalDigest: Digest,

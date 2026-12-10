@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { createProjectionBudget, freeze, MAX_DOCUMENT_CHARACTERS, textDigest, validateText } from './data.js';
-import { ImportError } from './types.js';
+import { ImportError, isBinaryImportFormat } from './types.js';
 import type { ImportedDocument, ImportUnit } from './types.js';
 import {SourceImportPreviewSchema,SourceUnitDirectorySchema} from './contracts.js';
 import {DocumentTitle} from './session.js';
 import type { SourceKind, SourcePage } from './contracts.js';
 
-const Format = z.enum(['novel', 'fountain', 'csv', 'tsv', 'docx']);
+const Format = z.enum(['novel', 'fountain', 'csv', 'tsv', 'docx', 'epub', 'mobi', 'pdf']);
 const Kind = z.enum(['frontmatter', 'chapter', 'scene', 'action', 'character', 'dialogue', 'parenthetical', 'transition', 'note', 'lyric', 'section', 'synopsis', 'title', 'unknown']);
 const Integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const Digest = z.string().regex(/^[a-f0-9]{64}$(?![\s\S])/);
@@ -39,7 +39,7 @@ export function validateImportedDocument(input: unknown): ImportedDocument {
     if (raw.text.length > MAX_DOCUMENT_CHARACTERS || raw.units.length > 100_001 || raw.warnings.length > 64) limit();
     validateText(raw.text, 'document');
     if (!raw.units.length || textDigest(raw.text) !== raw.sourceDigest) invalid();
-    if (raw.format !== 'docx' && raw.originalDigest !== raw.sourceDigest) invalid();
+    if (!isBinaryImportFormat(raw.format) && raw.originalDigest !== raw.sourceDigest) invalid();
     const warnings = raw.warnings.map((value: unknown) => {
       if (typeof value !== 'string') invalid();
       if (value.length > 128) limit();

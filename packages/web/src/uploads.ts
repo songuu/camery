@@ -7,7 +7,28 @@ export class UploadError extends Error {
   constructor(readonly code: UploadCode) { super(`Upload failed (${code})`); this.name = 'UploadError'; }
 }
 export type PreparedSource = Readonly<{ title: string; format: UploadFormat; bytes: Uint8Array; digest: string; novelText: string | null }>;
-const FORMATS = new Set<UploadFormat>(['novel', 'docx', 'fountain', 'csv', 'tsv']);
+const FORMATS = new Set<UploadFormat>(['novel', 'epub', 'mobi', 'pdf', 'docx', 'fountain', 'csv', 'tsv']);
+const BINARY_FORMATS = new Set<UploadFormat>(['docx', 'epub', 'mobi', 'pdf']);
+const EBOOK_FORMATS = new Set<UploadFormat>(['epub', 'mobi', 'pdf']);
+const EXTENSION_FORMATS: Readonly<Record<string, UploadFormat>> = Object.freeze({
+  '.epub': 'epub',
+  '.mobi': 'mobi',
+  '.prc': 'mobi',
+  '.azw': 'mobi',
+  '.pdf': 'pdf',
+  '.docx': 'docx',
+  '.fountain': 'fountain',
+  '.csv': 'csv',
+  '.tsv': 'tsv',
+});
+
+/** Infer a binary/structured upload format from a selected file's extension so users do not get UTF-8 errors on ebooks. */
+export function detectUploadFormatFromFileName(name: string): UploadFormat | null {
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const ext = name.slice(dot).toLowerCase();
+  return Object.hasOwn(EXTENSION_FORMATS, ext) ? EXTENSION_FORMATS[ext]! : null;
+}
 const MAX_CHARACTERS = 16_000_000;
 const BATCH_CHARACTERS = 250_000;
 const DIGEST = /^[a-f0-9]{64}$(?![\s\S])/;
@@ -27,7 +48,7 @@ function validateText(input: unknown): asserts input is string {
 export async function prepareSourceFile(file: Pick<File, 'name' | 'size' | 'arrayBuffer'>, format: UploadFormat): Promise<PreparedSource> {
   if (!file || typeof file !== 'object' || !FORMATS.has(format) || typeof file.arrayBuffer !== 'function') throw new UploadError('INVALID_FILE');
   const title = sourceTitle(file.name); const size = file.size;
-  const limit = format === 'novel' ? 64_000_000 : 8_000_000;
+  const limit = format === 'novel' ? 64_000_000 : EBOOK_FORMATS.has(format) ? 32_000_000 : 8_000_000;
   if (!Number.isSafeInteger(size) || size <= 0) throw new UploadError('INVALID_FILE');
   if (size > limit) throw new UploadError('INPUT_LIMIT');
   let buffer: ArrayBuffer;
@@ -40,7 +61,7 @@ export async function prepareSourceFile(file: Pick<File, 'name' | 'size' | 'arra
   let bytes: Uint8Array<ArrayBuffer>;
   try { bytes = Uint8Array.from(new Uint8Array(buffer)); } catch { throw new UploadError('READ_FAILED'); }
   let decoded: string | null = null;
-  if (format !== 'docx') {
+  if (!BINARY_FORMATS.has(format)) {
     try { decoded = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
     catch { throw new UploadError('INVALID_ENCODING'); }
     validateText(decoded);

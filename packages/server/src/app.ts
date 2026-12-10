@@ -238,7 +238,7 @@ export async function createApplication(options: AccessOptions): Promise<NestFas
   app.useSecurityHeaders();
   const fastify = app.getHttpAdapter().getInstance();
   if (options.sources) {
-    fastify.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 8_000_000 }, (_request, body, done) => done(null,body));
+    fastify.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 32_000_000 }, (_request, body, done) => done(null,body));
   }
   fastify.addHook('onRoute', route => {
       route.bodyLimit = 16384;
@@ -332,8 +332,8 @@ export async function createApplication(options: AccessOptions): Promise<NestFas
       if (route.url === '/api/v1/projects/:projectId/novels/:documentId/batches' && route.method === 'POST') route.bodyLimit = 6_100_000;
       // A whole novel preview accepts the existing 16M UTF-16 text limit, including JSON escapes.
       if (route.url === '/api/v1/projects/:projectId/source-previews/novel' && route.method === 'POST') route.bodyLimit = 96_100_000;
-      if (route.url === '/api/v1/projects/:projectId/source-previews/scripts/:format' && route.method === 'POST') route.bodyLimit = 8_000_000;
-      if (route.url === '/api/v1/projects/:projectId/scripts/:documentId/:format' && route.method === 'PUT') route.bodyLimit = 8_000_000;
+      if (route.url === '/api/v1/projects/:projectId/source-previews/scripts/:format' && route.method === 'POST') route.bodyLimit = 32_000_000;
+      if (route.url === '/api/v1/projects/:projectId/scripts/:documentId/:format' && route.method === 'PUT') route.bodyLimit = 32_000_000;
       if (route.url === '/api/v1/projects/:projectId/bibles/:runId/confirm' && route.method === 'POST') route.bodyLimit = 2_097_152;
       if (route.url === '/api/v1/projects/:projectId/development/:runId/:stage/confirm' && route.method === 'POST') route.bodyLimit = 524288;
       if (route.url === '/api/v1/projects/:projectId/outlines/:runId/confirm' && route.method === 'POST') route.bodyLimit = OUTLINE_HTTP_CONFIRM_BYTES;

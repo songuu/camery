@@ -1,0 +1,193 @@
+/* Camery Studio — Unified Editorial Design Tokens & Cross-Workbench Harmonization */
+:root {
+  --camery-bg: #f4f2eb;
+  --camery-paper: #fbfaf5;
+  --camery-surface-muted: #eeece2;
+  --camery-surface-hover: #e7eadc;
+  --camery-ink: #202e2b;
+  --camery-ink-soft: #3b4b42;
+  --camery-muted: #727a6c;
+  --camery-line: #d8dacd;
+  --camery-line-strong: #c2c8b6;
+  --camery-accent: #a64934;
+  --camery-accent-hover: #8e3c2a;
+  --camery-brass: #9e7f52;
+  --camery-focus: #c47a54;
+  --camery-pad-x: clamp(22px, 3.6vw, 48px);
+  --camery-serif: Georgia, 'Songti SC', 'Noto Serif CJK SC', 'SimSun', serif;
+  --camery-sans: 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --camery-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace;
+}
+
+/* Accessible skip-to-content link */
+.studio-skip-link {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 100;
+  padding: 9px 14px;
+  background: var(--camery-ink);
+  color: var(--camery-paper);
+  border: 1px solid var(--camery-brass);
+  border-radius: 3px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  transition: top 0.14s ease;
+}
+
+.studio-skip-link:focus {
+  top: 12px;
+  outline: 2px solid var(--camery-focus);
+  outline-offset: 2px;
+}
+
+/* Harmonized native file inputs across all 15 workbenches */
+.studio-stage input[type='file']:not(.file-input),
+.studio-recovery-drawer input[type='file'] {
+  max-width: 100%;
+  font-family: var(--camery-sans);
+  font-size: 11.5px;
+  color: var(--camery-muted);
+  background: var(--camery-paper);
+  border: 1px dashed #c4c9b8;
+  border-radius: 2px;
+  padding: 5px 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.studio-stage input[type='file']:not(.file-input):hover:not(:disabled),
+.studio-recovery-drawer input[type='file']:hover:not(:disabled) {
+  border-color: #9ea88e;
+  background: #f6f4ec;
+}
+
+.studio-stage input[type='file']:not(.file-input):disabled,
+.studio-recovery-drawer input[type='file']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.studio-stage input[type='file']:not(.file-input)::file-selector-button,
+.studio-recovery-drawer input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 11px;
+  border: 1px solid #bfc6b2;
+  border-radius: 2px;
+  background: #eceee2;
+  color: var(--camery-ink);
+  font-family: var(--camery-sans);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.studio-stage input[type='file']:not(.file-input):hover:not(:disabled)::file-selector-button,
+.studio-recovery-drawer input[type='file']:hover:not(:disabled)::file-selector-button {
+  background: #e1e6d5;
+  border-color: #96a384;
+}
+
+/* Subtle unified scrollbar & form control polish inside Studio Stage */
+.studio-stage :is(pre, textarea, .bible-run-list, .crew-question-list) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(114, 122, 108, 0.35) transparent;
+}
+
+.studio-stage :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+  border-radius: 2px;
+}
+
+/* Harmonize outer background, horizontal rhythm, and min-height across all 15 workbenches */
+.studio-stage :is(
+  .bible-workbench,
+  .development-workbench,
+  .outline-workbench,
+  .crew-workspace,
+  .shoot-workspace,
+  .line-comments,
+  .version-compare,
+  .formal-script,
+  .editorial-review,
+  .trend-workspace,
+  .trend-review,
+  .trend-batch-prepare,
+  .trend-data-pane
+) {
+  background: var(--camery-bg);
+  min-height: auto;
+  padding-left: var(--camery-pad-x);
+  padding-right: var(--camery-pad-x);
+}
+
+.studio-stage :is(
+  .crew-workspace,
+  .editorial-review,
+  .trend-workspace,
+  .trend-review,
+  .trend-batch-prepare,
+  .trend-data-pane
+) {
+  padding-top: 26px;
+}
+
+.studio-stage .project-guide {
+  margin: 22px var(--camery-pad-x) 36px;
+  background: var(--camery-paper);
+  border-color: var(--camery-line);
+}
+
+.studio-stage .trend-batch-prepare {
+  border-top: 0;
+}
+
+.studio-stage .trend-batch-prepare + .trend-workspace {
+  border-top: 1px solid var(--camery-line);
+}
+
+/* Sub-tab workspaces: balanced framing for cards & sections */
+.studio-subpane-body {
+  padding: 6px var(--camery-pad-x) 40px;
+}
+
+.studio-subpane-body .anchor-workbench,
+.studio-subpane-body .anchor-native-workspace,
+.studio-subpane-body .storyboard-shell {
+  margin: 18px 0;
+  border-radius: 3px;
+}
+
+.studio-subpane-body .anchor-workbench {
+  background: var(--camery-paper);
+  border-color: var(--camery-line);
+}
+
+.studio-subpane-body .anchor-native-workspace {
+  background: var(--camery-paper);
+  border-color: var(--camery-line);
+}
+
+/* Subtle entrance motion for top-level pane hosts */
+.studio-pane-host {
+  animation: studio-pane-in 0.18s ease-out;
+}
+
+@keyframes studio-pane-in {
+  from {
+    opacity: 0.72;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-pane-host,
+  .studio-skip-link {
+    animation: none;
+    transition: none;
+  }
+}

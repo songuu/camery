@@ -10,7 +10,7 @@ export const Text = (max: number) => z.string().min(1).max(max).refine(value => 
 export const EntityKind = z.enum(['character','place','prop','organization','concept']);
 export const ClaimKind = z.enum(['fact','world_rule','timeline','foreshadowing','reveal']);
 export const SourceIdentitySchema = z.strictObject({ tenantId: Id, projectId: Id, documentId: Id,
-  kind: z.enum(['novel','script']), format: z.enum(['novel','fountain','csv','tsv','docx']), revision: Integer.min(1),
+  kind: z.enum(['novel','script']), format: z.enum(['novel','fountain','csv','tsv','docx','epub','mobi','pdf']), revision: Integer.min(1),
   sourceDigest: Hash, originalDigest: Hash, totalCharacters: Integer.min(1).max(16_000_000) });
 export type SourceIdentity = z.infer<typeof SourceIdentitySchema>;
 export interface SourceInput { readonly tenantId: string; readonly projectId: string; readonly documentId: string; readonly kind: 'novel'|'script'; readonly revision: number; readonly document: ImportedDocument }

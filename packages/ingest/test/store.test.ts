@@ -82,7 +82,8 @@ describe('explicit installation migration', () => {
     const fresh = mockDatabase(); await migrateIngest(fresh.pool); expect(fresh.release).toHaveBeenCalledOnce();
     const checksum = textDigest(readFileSync(new URL('../src/node/migrations/0001-imports.sql', import.meta.url)));
     const second = textDigest(readFileSync(new URL('../src/node/migrations/0002-scripts.sql', import.meta.url)));
-    const existing = mockDatabase({ migrations: [{ version: 1, checksum }, { version: 2, checksum: second }] }); await migrateIngest(existing.pool);
+    const third = textDigest(readFileSync(new URL('../src/node/migrations/0003-ebook-formats.sql', import.meta.url)));
+    const existing = mockDatabase({ migrations: [{ version: 1, checksum }, { version: 2, checksum: second }, { version: 3, checksum: third }] }); await migrateIngest(existing.pool);
     expect(existing.query.mock.calls.some(([sql]) => sql.startsWith('INSERT INTO camery_ingest.migrations'))).toBe(false);
   });
   it('upgrades the verified version-one prefix without reapplying its table definitions', async () => {

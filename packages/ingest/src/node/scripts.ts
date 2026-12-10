@@ -3,13 +3,13 @@ import { z } from 'zod';
 import { DocumentIdentity, DocumentTitle, documentScope } from '../session.js';
 import type { DocumentScope } from '../session.js';
 import { textDigest, freeze } from '../data.js';
-import { ImportError } from '../types.js';
+import { ImportError, isBinaryImportFormat, maxBytesForFormat } from '../types.js';
 import { validateImportedDocument } from '../document.js';
 import { parseScriptDocument } from './parse-script.js';
 import { documentKeys, documentTransaction } from './transaction.js';
 import type { SourceSummary, SourceList } from '../contracts.js';
 
-const Format = z.enum(['fountain','csv','tsv','docx']);
+const Format = z.enum(['fountain','csv','tsv','docx','epub','mobi','pdf']);
 const Command = DocumentIdentity.extend({ title: DocumentTitle, format: Format, bytes: z.instanceof(Uint8Array) });
 const Listing = DocumentIdentity.omit({ documentId: true }).extend({ cursor: z.string().max(136).optional() });
 interface StoredScript { format: unknown; title: unknown; original: Buffer; original_digest: unknown; document: unknown }
@@ -18,9 +18,9 @@ function decode(row: StoredScript, scope: DocumentScope) {
   try {
     const format = Format.parse(row.format); const title = DocumentTitle.parse(row.title);
     const document = validateImportedDocument(row.document);
-    if (!(row.original instanceof Uint8Array) || row.original.length === 0 || row.original.length > 8_000_000
+    if (!(row.original instanceof Uint8Array) || row.original.length === 0 || row.original.length > maxBytesForFormat(format)
       || row.original_digest !== textDigest(row.original) || document.originalDigest !== row.original_digest || document.format !== format
-      || format !== 'docx' && document.sourceDigest !== row.original_digest)
+      || !isBinaryImportFormat(format) && document.sourceDigest !== row.original_digest)
       throw new ImportError('STORAGE_FAILED', 'stored script');
     return freeze({ summary: { documentId: scope.documentId, title, kind: 'script' as const, format, revision: 1 }, document });
   } catch { throw new ImportError('STORAGE_FAILED', 'stored script'); }
@@ -37,7 +37,7 @@ export async function readScriptInTransaction(client: PoolClient, input: Documen
 }
 function summary(input: unknown): SourceSummary {
   const parsed = z.strictObject({ documentId: DocumentIdentity.shape.documentId, title: DocumentTitle, kind: z.enum(['novel','script']),
-    format: z.enum(['novel','fountain','csv','tsv','docx']), revision: z.number().int().positive().max(1024) }).safeParse(input);
+    format: z.enum(['novel','fountain','csv','tsv','docx','epub','mobi','pdf']), revision: z.number().int().positive().max(1024) }).safeParse(input);
   if (!parsed.success || (parsed.data.kind === 'novel') !== (parsed.data.format === 'novel')) throw new ImportError('STORAGE_FAILED', 'catalog');
   return parsed.data;
 }
@@ -48,7 +48,7 @@ export class PostgresScriptStore {
   async import(input: unknown) {
     const parsed = Command.safeParse(input);
     if (!parsed.success || !parsed.data.bytes.length) throw new ImportError('INVALID_INPUT', 'script import');
-    if (parsed.data.bytes.length > 8_000_000) throw new ImportError('INPUT_LIMIT', 'script bytes');
+    if (parsed.data.bytes.length > maxBytesForFormat(parsed.data.format)) throw new ImportError('INPUT_LIMIT', 'script bytes');
     const command = Object.freeze({ ...parsed.data, bytes: Uint8Array.from(parsed.data.bytes) });
     const scope = scopeOf(command); const digest = textDigest(command.bytes);
     return documentTransaction(this.pool, scope, async client => {

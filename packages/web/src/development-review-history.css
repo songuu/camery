@@ -1,2 +1,56 @@
-.development-review-history{margin:19px 0;padding:15px 17px;border:1px solid #c5ceb6;border-left:3px solid #8d9c74;background:#edf0e2;color:#526442}.development-review-history>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.development-review-history button{min-height:34px;padding:8px 12px;border:1px solid #b9c7a6;background:#faf9ef;color:inherit;font-size:12px}.development-review-history button:disabled{opacity:.5}.development-review-history span{font-size:11px;color:#788568}.development-review-history p{margin:10px 0 0;font-size:11px;line-height:1.9;color:#79846b}
-@media(max-width:640px){.development-review-history{padding:13px}.development-review-history>div{align-items:stretch}.development-review-history button{flex:1}}
+.development-review-history {
+  margin: 18px 0;
+  padding: 15px 18px;
+  border: 1px solid #c5ceb6;
+  border-left: 3px solid #6e8354;
+  border-radius: 6px;
+  background: #edf1e4;
+  color: #2c3e25;
+}
+
+.development-review-history > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.development-review-history button {
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid #b2c29d;
+  border-radius: 4px;
+  background: #fbfaf2;
+  color: #2c3e25;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.development-review-history button:disabled {
+  opacity: 0.5;
+}
+
+.development-review-history span {
+  font-size: 13px;
+  font-weight: 500;
+  color: #46573b;
+}
+
+.development-review-history p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #4d5c43;
+}
+
+@media (max-width: 640px) {
+  .development-review-history {
+    padding: 14px;
+  }
+  .development-review-history > div {
+    align-items: stretch;
+  }
+  .development-review-history button {
+    flex: 1;
+  }
+}

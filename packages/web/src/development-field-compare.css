@@ -1,14 +1,174 @@
-.development-field-compare{margin:22px 0;padding:20px 22px;border:1px solid #cbd2bd;border-top:3px solid #9b8a62;background:#f4f0e3;color:#3c4b35;min-width:0}
-.development-field-compare>header{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.development-field-compare header>div>p{font:9px/1.8 Georgia,serif;letter-spacing:1.5px;color:#927751;margin:0 0 7px}
-.development-field-compare h3{font:23px/1.8 "Songti SC","SimSun",serif;font-weight:400;margin:0}
-.development-field-compare p,.development-field-compare dd{font-size:11px;line-height:1.9;overflow-wrap:anywhere}
-.development-field-compare button{font:11px/1.8 "PingFang SC","Microsoft YaHei",sans-serif;border:1px solid #bdc7ac;background:#f8f6eb;color:#485a39;padding:8px 12px;cursor:pointer;min-height:36px}
-.development-field-compare button:disabled{opacity:.45;cursor:default}.development-field-compare button:focus-visible,.development-field-compare summary:focus-visible{outline:2px solid #9a7955;outline-offset:3px}
-.development-field-compare dl>div{display:grid;grid-template-columns:155px minmax(0,1fr);gap:12px;border-bottom:1px solid #d7dccb;padding:7px 0}.development-field-compare dt{font-size:10px;color:#7c846e}.development-field-compare dd{margin:0;white-space:pre-wrap}
-.development-field-compare ol{padding-left:24px}.development-field-compare li{margin:18px 0 24px}.development-field-compare li>header{display:flex;justify-content:space-between;gap:14px;font-size:11px}.development-field-compare code{overflow-wrap:anywhere}
-.development-field-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.development-field-values section{min-width:0}.development-field-values h4{font-size:11px;font-weight:500;margin:0 0 8px;color:#77835e}
-.development-field-compare pre{max-height:420px;overflow:auto;padding:13px;border:1px solid #d1d9c4;background:#faf8ee;font:10px/1.9 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.development-field-compare nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:12px;font-size:10px}.development-field-compare details{margin-top:15px}.development-field-compare summary{font-size:10px;color:#6f7f55;cursor:pointer}
-.development-field-compare .development-field-warning{padding:11px 13px;border-left:2px solid #a1895f;background:#eae2ce;color:#897047}
-@media(max-width:760px){.development-field-compare{padding:16px 14px}.development-field-compare>header{flex-direction:column;align-items:flex-start}.development-field-values{grid-template-columns:minmax(0,1fr)}.development-field-compare dl>div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.development-field-compare {
+  margin: 20px 0;
+  padding: 20px 22px;
+  border: 1px solid #cbd2bd;
+  border-top: 3px solid #8a7a52;
+  border-radius: 6px;
+  background: #f4f1e6;
+  color: #273424;
+  min-width: 0;
+}
+
+.development-field-compare > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.development-field-compare header > div > p {
+  font: 600 12px/1.6 Georgia, serif;
+  letter-spacing: 1px;
+  color: #6e5939;
+  margin: 0 0 6px;
+}
+
+.development-field-compare h3 {
+  font: 500 21px/1.5 var(--serif, Georgia, serif);
+  margin: 0;
+  color: #243023;
+}
+
+.development-field-compare p,
+.development-field-compare dd {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #3f4e3c;
+  overflow-wrap: anywhere;
+}
+
+.development-field-compare button {
+  font: 500 13px/1.5 "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  border: 1px solid #b8c4a6;
+  border-radius: 4px;
+  background: #fbfaf2;
+  color: #334529;
+  padding: 8px 14px;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.development-field-compare button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.development-field-compare button:focus-visible,
+.development-field-compare summary:focus-visible {
+  outline: 2px solid #9a7955;
+  outline-offset: 2px;
+}
+
+.development-field-compare dl > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 12px;
+  border-bottom: 1px solid #d7dccb;
+  padding: 8px 0;
+}
+
+.development-field-compare dt {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #55624b;
+}
+
+.development-field-compare dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.development-field-compare ol {
+  padding-left: 24px;
+}
+
+.development-field-compare li {
+  margin: 18px 0 22px;
+}
+
+.development-field-compare li > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.development-field-compare code {
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+
+.development-field-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.development-field-values section {
+  min-width: 0;
+}
+
+.development-field-values h4 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: #4f5e3e;
+}
+
+.development-field-compare pre {
+  max-height: 420px;
+  overflow: auto;
+  padding: 13px 15px;
+  border: 1px solid #d1d9c4;
+  border-radius: 5px;
+  background: #fcfbf4;
+  font: 13px/1.75 Consolas, "Microsoft YaHei UI", monospace;
+  color: #253024;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.development-field-compare nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.development-field-compare details {
+  margin-top: 14px;
+}
+
+.development-field-compare summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4f6338;
+  cursor: pointer;
+}
+
+.development-field-compare .development-field-warning {
+  padding: 12px 14px;
+  border-left: 3px solid #9e7f4f;
+  background: #ede4cf;
+  color: #6b502a;
+}
+
+@media (max-width: 760px) {
+  .development-field-compare {
+    padding: 16px 14px;
+  }
+  .development-field-compare > header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .development-field-values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .development-field-compare dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

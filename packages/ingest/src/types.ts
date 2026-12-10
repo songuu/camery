@@ -1,4 +1,12 @@
-export type ImportFormat = 'novel' | 'fountain' | 'csv' | 'tsv' | 'docx';
+export type ImportFormat = 'novel' | 'fountain' | 'csv' | 'tsv' | 'docx' | 'epub' | 'mobi' | 'pdf';
+export const BINARY_IMPORT_FORMATS: ReadonlySet<ImportFormat> = new Set(['docx', 'epub', 'mobi', 'pdf']);
+export const EBOOK_IMPORT_FORMATS: ReadonlySet<ImportFormat> = new Set(['epub', 'mobi', 'pdf']);
+export const MAX_SCRIPT_BYTES = 8_000_000;
+export const MAX_EBOOK_BYTES = 32_000_000;
+export function isBinaryImportFormat(format: ImportFormat): boolean { return BINARY_IMPORT_FORMATS.has(format); }
+export function maxBytesForFormat(format: Exclude<ImportFormat, 'novel'>): number {
+  return EBOOK_IMPORT_FORMATS.has(format) ? MAX_EBOOK_BYTES : MAX_SCRIPT_BYTES;
+}
 export type ImportUnitKind = 'frontmatter' | 'chapter' | 'scene' | 'action' | 'character' | 'dialogue' | 'parenthetical' | 'transition' | 'note' | 'lyric' | 'section' | 'synopsis' | 'title' | 'unknown';
 export interface ImportUnit {
   readonly ordinal: number;

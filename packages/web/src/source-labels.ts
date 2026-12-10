@@ -10,6 +10,12 @@ export const warningMessages: Readonly<Record<string, string>> = {
   UNKNOWN_ROW_TYPE:'部分行的类型需要人工核对。',
   DOCX_TEXT_EXTRACTION:'Word 正文已提取，原始排版不会带入。',
   DOCX_NON_BODY_CONTENT_NOT_IMPORTED:'页眉、页脚等正文以外的内容未导入。',
+  EPUB_TEXT_EXTRACTION:'EPUB 电子书正文已提取，原始排版不会带入。',
+  EPUB_NON_TEXT_CONTENT_NOT_IMPORTED:'插图、样式表与目录页等非正文内容未导入。',
+  MOBI_TEXT_EXTRACTION:'MOBI 电子书正文已提取，原始排版不会带入。',
+  MOBI_NON_TEXT_CONTENT_NOT_IMPORTED:'插图、样式表与元信息等非正文内容未导入。',
+  PDF_TEXT_EXTRACTION:'PDF 文本层已提取，原始版式与分页不会带入。',
+  PDF_NON_TEXT_CONTENT_NOT_IMPORTED:'图片、批注与扫描件图像未导入。',
 };
 export function sourcePreflightIssueMessage(code:string,messageKey:string):string{
   return messageKey==='source.unknown_unit'?'这个单元尚未识别为明确结构，原文完整保留。':warningMessages[code]??'请对照原文核对这个文档级提示。';

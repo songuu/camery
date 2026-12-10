@@ -103,6 +103,31 @@ function InputField({spec,value,path,ctx}:{spec:Spec;value:unknown;path:Path;ctx
   }
   return <label tabIndex={-1} data-outline-path={outlineEditorPathKey(path)} className={focusedClass(`outline-field${spec.kind==='boolean'?' outline-checkbox':''}`,path,ctx)} htmlFor={inputId}><span id={labelId}>{spec.label}</span>{input}</label>;
 }
+function outlinePageSlots(current:number,total:number):readonly (number|'ellipsis')[]{
+  if(total<=7)return Array.from({length:total},(_,i)=>i);
+  const keep=new Set<number>([0,total-1,current-1,current,current+1].filter(n=>n>=0&&n<total));
+  const sorted=[...keep].sort((a,b)=>a-b);
+  const out:(number|'ellipsis')[]=[];
+  for(const n of sorted){
+    const prev=out.at(-1);
+    if(typeof prev==='number'&&n-prev>1)out.push('ellipsis');
+    out.push(n);
+  }
+  return out;
+}
+function OutlinePaginationBar({page,total,label,onChange}:{page:number;total:number;label:string;onChange:(next:number)=>void}){
+  const slots=outlinePageSlots(page,total);
+  return <nav className="outline-pagination" aria-label={label}>
+    <span className="outline-pagination-summary">{page+1} / {total}</span>
+    <div className="outline-pagination-controls">
+      <button type="button" disabled={page===0} onClick={()=>onChange(page-1)}>上一页</button>
+      <div className="outline-page-numbers">{slots.map((slot,idx)=>slot==='ellipsis'
+        ?<span key={`e-${idx}`} className="outline-page-ellipsis" aria-hidden="true">…</span>
+        :<button key={slot} type="button" className={slot===page?'is-current':undefined} aria-current={slot===page?'page':undefined} onClick={()=>onChange(slot)}>{slot+1}</button>)}</div>
+      <button type="button" disabled={page===total-1} onClick={()=>onChange(page+1)}>下一页</button>
+    </div>
+  </nav>;
+}
 function ReferenceChoices({spec,value,options,disabled,onChange}:{spec:Spec;value:readonly (string|number)[];options:readonly Choice[];disabled:boolean;onChange:(next:unknown)=>void}){
   const [search,setSearch]=useState('');const [requested,setPage]=useState(0);
   const selected=value.map(String);const filtered=options.filter(option=>option.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
@@ -113,7 +138,7 @@ function ReferenceChoices({spec,value,options,disabled,onChange}:{spec:Spec;valu
     <div className="outline-selected">{value.map((item,index)=>{const found=options.find(option=>option.id===String(item));return <span className={found?'':'outline-missing'} key={`${item}:${index}`}>{found?found.name:`已失效：${item}`} <button type="button" disabled={disabled} onClick={()=>remove(String(item))}>移除引用</button></span>;})}</div>
     {filtered.slice(page*20,page*20+20).map((option,index)=><label key={`${option.id}:${index}`}><input type="checkbox" value={option.id} disabled={disabled||!selected.includes(option.id)&&value.length>=(spec.max??500)} checked={selected.includes(option.id)} onChange={event=>event.target.checked?onChange([...value,spec.numeric?Number(option.id):option.id]):remove(option.id)}/>{option.name}</label>)}
     {!filtered.length&&<p className="outline-hint">暂无匹配条目</p>}
-    {pages>1&&<nav className="outline-pagination" aria-label={`${spec.label}选项分页`}><button type="button" disabled={page===0} onClick={()=>setPage(page-1)}>上一页</button><span>{page+1} / {pages}</span><button type="button" disabled={page===pages-1} onClick={()=>setPage(page+1)}>下一页</button></nav>}
+    {pages>1&&<OutlinePaginationBar page={page} total={pages} label={`${spec.label}选项分页`} onChange={setPage}/>}
   </fieldset>;
 }
 function Fields({specs,path,ctx}:{specs:readonly Spec[];path:Path;ctx:Context}){
@@ -126,18 +151,26 @@ function FieldNode({spec,path,ctx}:{spec:Spec;path:Path;ctx:Context}){
   return <InputField spec={spec} path={path} ctx={ctx} value={value}/>;
 }
 function Rows({spec,path,ctx,items}:{spec:Spec;path:Path;ctx:Context;items:readonly unknown[]}){
-  const [requested,setPage]=useState(0);const total=Math.max(1,Math.ceil(items.length/5));const page=Math.min(requested,total-1);
+  const isEpisodeRows=spec.key==='episodes'&&path.length===1;
+  const [singleMode,setSingleMode]=useState(false);
+  const pageSize=isEpisodeRows&&singleMode?1:5;
+  const [requested,setPage]=useState(0);const total=Math.max(1,Math.ceil(items.length/pageSize));const page=Math.min(requested,total-1);
   const announced=useRef<OutlineIssueFocus|null>(null),pathKey=outlineEditorPathKey(path);
-  useEffect(()=>{const focus=ctx.focus;if(!focus||!outlineEditorPathPrefix(path,focus.location.tokens))return;const at=focus.location.tokens[path.length];if(typeof at!=='number'||at>=items.length)return;const target=Math.floor(at/5);if(page!==target){setPage(target);return;}if(announced.current!==focus){announced.current=focus;ctx.layoutReady(focus);}},[ctx.focus,pathKey,page,items.length]);
-  const add=()=>{ctx.change(path,[...items,spec.create!()]);setPage(Math.floor(items.length/5));};
-  const move=(from:number,to:number)=>{const next=[...items];[next[from],next[to]]=[next[to],next[from]];ctx.change(path,next);setPage(Math.floor(to/5));};
-  return <section tabIndex={-1} data-outline-path={pathKey} className={focusedClass('outline-section',path,ctx)}><div className="outline-section-heading"><h3>{spec.label}</h3><span>共 {items.length} 项</span><button type="button" disabled={ctx.disabled||items.length>=spec.max!} onClick={add}>添加{spec.label}</button></div>
-    {items.slice(page*5,page*5+5).map((item,offset)=>{const index=page*5+offset;const rowPath=[...path,index];const stable=typeof item==='object'&&item!==null?'id' in item?String(item.id):index:index;
+  useEffect(()=>{const focus=ctx.focus;if(!focus||!outlineEditorPathPrefix(path,focus.location.tokens))return;const at=focus.location.tokens[path.length];if(typeof at!=='number'||at>=items.length)return;const target=Math.floor(at/pageSize);if(page!==target){setPage(target);return;}if(announced.current!==focus){announced.current=focus;ctx.layoutReady(focus);}},[ctx.focus,pathKey,page,items.length,pageSize]);
+  const add=()=>{ctx.change(path,[...items,spec.create!()]);setPage(Math.floor(items.length/pageSize));};
+  const move=(from:number,to:number)=>{const next=[...items];[next[from],next[to]]=[next[to],next[from]];ctx.change(path,next);setPage(Math.floor(to/pageSize));};
+  const go=(next:number)=>{ctx.browsing();setPage(Math.max(0,Math.min(total-1,next)));};
+  const sliceStart=page*pageSize;
+  const sliceEnd=Math.min(items.length,sliceStart+pageSize);
+  return <section tabIndex={-1} data-outline-path={pathKey} className={focusedClass('outline-section',path,ctx)}><div className="outline-section-heading"><h3>{spec.label}</h3><span>共 {items.length} 项</span><div className="outline-actions">{isEpisodeRows&&<div className="outline-view-switch" role="group" aria-label="分集梗概视图模式"><button type="button" aria-pressed={singleMode} onClick={()=>{const firstIdx=sliceStart;setSingleMode(true);setPage(firstIdx);}}>逐集精修</button><button type="button" aria-pressed={!singleMode} onClick={()=>{const firstIdx=sliceStart;setSingleMode(false);setPage(Math.floor(firstIdx/5));}}>5 集连看</button></div>}<button type="button" disabled={ctx.disabled||items.length>=spec.max!} onClick={add}>添加{spec.label}</button></div></div>
+    {isEpisodeRows&&items.length>0&&<div className="outline-episode-strip" role="navigation" aria-label="大纲全集快速切换">{items.map((item,idx)=>{const row=item as Row;const num=typeof row['number']==='number'?row['number']:idx+1;const title=typeof row['title']==='string'&&row['title'].trim()?row['title'].trim():'未命名分集';const inView=idx>=sliceStart&&idx<sliceEnd;return <button key={`${num}-${idx}`} type="button" className={`outline-episode-pill${inView?' is-current':''}`} aria-current={inView?'true':undefined} onClick={()=>{ctx.browsing();setSingleMode(true);setPage(idx);}}><span className="outline-episode-pill-num">第 {num} 集</span><span className="outline-episode-pill-title">{title}</span></button>;})}</div>}
+    {total>1&&<OutlinePaginationBar page={page} total={total} label={`${spec.label}分页`} onChange={go}/>}
+    {items.slice(sliceStart,sliceEnd).map((item,offset)=>{const index=sliceStart+offset;const rowPath=[...path,index];const stable=typeof item==='object'&&item!==null?'id' in item?String(item.id):index:index;
       return <div tabIndex={-1} data-outline-path={outlineEditorPathKey(rowPath)} className={focusedClass('outline-row',rowPath,ctx)} key={stable}><div className="outline-section-heading"><h4>{spec.label} {index+1}</h4><div className="outline-actions"><button type="button" disabled={ctx.disabled||index===0} onClick={()=>move(index,index-1)}>上移{spec.label}</button><button type="button" disabled={ctx.disabled||index===items.length-1} onClick={()=>move(index,index+1)}>下移{spec.label}</button><button type="button" disabled={ctx.disabled||items.length<=(spec.min??0)} onClick={()=>ctx.change(path,items.filter((_,i)=>i!==index))}>删除{spec.label}</button></div></div>
         {typeof item==='string'?<InputField spec={spec.fields![0]!} value={item} path={rowPath} ctx={ctx}/>:<Fields specs={spec.fields!} path={rowPath} ctx={ctx}/>}</div>;
     })}
     {!items.length&&<p className="outline-hint">暂无条目，可按创作需要添加。</p>}
-    {total>1&&<nav className="outline-pagination" aria-label={`${spec.label}分页`}><button type="button" disabled={page===0} onClick={()=>{ctx.browsing();setPage(page-1);}}>上一页</button><span>{page+1} / {total}</span><button type="button" disabled={page===total-1} onClick={()=>{ctx.browsing();setPage(page+1);}}>下一页</button></nav>}
+    {total>1&&<OutlinePaginationBar page={page} total={total} label={`${spec.label}分页`} onChange={go}/>}
   </section>;
 }
 /** Controlled prose and reference edits preserve fields outside the active page; the parent owns validation and human submission. */

@@ -88,7 +88,7 @@ function CrewSession({client,generation,projectId,expectedTenantId,expectedUserI
   };
   const selectQuestion=(item:CrewQuestion)=>{if(!pending.current){setSelected(questionKey(item));setError(null);setNotice(null);}};
   const openTaskQuestions=(task:CrewTask)=>{if(!pending.current){setTaskFilter(task.taskId);setQuestionStatus('open');setSection('questions');setSelected(null);}};
-  return <main className="crew-workspace" aria-label="剧组与问题收件箱">
+  return <section className="crew-workspace" aria-label="剧组与问题收件箱">
     <header className="crew-header"><div><p className="crew-eyebrow">CAMERY / PRODUCTION DESK</p><h1>让每个问题，都有人接住。</h1><p className="crew-lead">把待决问题、任务依赖和剧组进度放在同一张工作台。</p></div><button type="button" className="crew-refresh" disabled={busy||sending||confirming} onClick={refresh}>{busy?'正在更新…':'刷新工作台'}</button></header>
     {(error||problem)&&<p className="crew-message crew-error" role="alert">{error??issueText(problem)}</p>}
     {notice&&<p className="crew-message" role="status">{notice}</p>}
@@ -119,7 +119,7 @@ function CrewSession({client,generation,projectId,expectedTenantId,expectedUserI
     {section==='tasks'&&expectedTenantId&&expectedUserId&&<CrewTaskRelationsPane client={client} generation={generation} projectId={projectId} expectedTenantId={expectedTenantId} expectedUserId={expectedUserId} active={enabled} blocked={sending||confirming||!!entry} selection={selectedRelationTask} onFailure={onFailure} onOpenQuestions={openTaskQuestions} onOpenIssues={task=>setSelectedIssueTask({taskId:task.taskId,treeId:task.treeId})}/>}
     {expectedTenantId&&expectedUserId&&<CrewQuestionRecordPane client={client} generation={generation} projectId={projectId} expectedTenantId={expectedTenantId} expectedUserId={expectedUserId} active={active} selection={question} onFailure={onFailure}/>}
     {expectedTenantId&&expectedUserId&&<CrewIssuesPane client={client} generation={generation} projectId={projectId} expectedTenantId={expectedTenantId} expectedUserId={expectedUserId} active={active} selection={selectedIssueTask} onFailure={onFailure}/>}
-  </main>;
+  </section>;
 }
 function Metric({label,value,accent=false}:{label:string;value:number|undefined;accent?:boolean}){return <article className={`crew-metric${accent?' accent':''}`}><span>{label}</span><strong>{value??'—'}</strong></article>;}
 function Empty({busy,title,text}:{busy:boolean;title:string;text:string}){return <div className="crew-empty" role={busy?'status':undefined}><span className="crew-empty-mark" aria-hidden="true">{busy?'…':'○'}</span><h2>{busy?'正在读取…':title}</h2><p>{text}</p></div>;}

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { AppendReceipt } from '@camery/ingest/contracts';
 import type { UploadFormat } from '../src/view-types.js';
-import { appendPreparedNovel, prepareSourceFile, splitNovelText, UploadError } from '../src/uploads.js';
+import { appendPreparedNovel, detectUploadFormatFromFileName, prepareSourceFile, splitNovelText, UploadError } from '../src/uploads.js';
 import type { PreparedSource } from '../src/uploads.js';
 
 function file(bytes: Uint8Array, name = '原文.txt', size = bytes.length) {
@@ -28,10 +28,21 @@ describe('source file preparation', () => {
       expect(result.novelText).toBeNull(); expect(result.format).toBe(format);
     }
   });
-  it('keeps binary DOCX bytes unchanged instead of applying text decoding or NUL rejection', async () => {
+  it('keeps binary DOCX, EPUB, MOBI and PDF bytes unchanged instead of applying text decoding or NUL rejection', async () => {
     const bytes = new Uint8Array([0x50, 0x4b, 0, 0xff]);
-    const result = await prepareSourceFile(file(bytes, '稿.docx'), 'docx');
-    expect(result.bytes).toEqual(bytes); expect(result.novelText).toBeNull();
+    for (const [format, name] of [['docx', '稿.docx'], ['epub', '书.epub'], ['mobi', '书.mobi'], ['pdf', '书.pdf']] as const) {
+      const result = await prepareSourceFile(file(bytes, name), format);
+      expect(result.bytes).toEqual(bytes); expect(result.novelText).toBeNull(); expect(result.format).toBe(format);
+    }
+  });
+  it('infers upload format from ebook and script file extensions', () => {
+    expect(detectUploadFormatFromFileName('重建契丹早期史.epub')).toBe('epub');
+    expect(detectUploadFormatFromFileName('history.MOBI')).toBe('mobi');
+    expect(detectUploadFormatFromFileName('book.azw')).toBe('mobi');
+    expect(detectUploadFormatFromFileName('book.prc')).toBe('mobi');
+    expect(detectUploadFormatFromFileName('script.pdf')).toBe('pdf');
+    expect(detectUploadFormatFromFileName('draft.docx')).toBe('docx');
+    expect(detectUploadFormatFromFileName('plain.txt')).toBeNull();
   });
   it.each(['', '   ', 'x'.repeat(201), '\ud800', 'bad\0name', 'bad\nname'])('rejects an invalid title without reading its bytes', async name => {
     const source = file(encode('abc'), name);
@@ -47,6 +58,8 @@ describe('source file preparation', () => {
     await expect(prepareSourceFile(file(new Uint8Array(1), 'big', 64_000_001), 'novel')).rejects.toMatchObject({ code: 'INPUT_LIMIT' });
     for (const format of ['docx', 'fountain', 'csv', 'tsv'] as const)
       await expect(prepareSourceFile(file(new Uint8Array(1), 'big', 8_000_001), format)).rejects.toMatchObject({ code: 'INPUT_LIMIT' });
+    for (const format of ['epub', 'mobi', 'pdf'] as const)
+      await expect(prepareSourceFile(file(new Uint8Array(1), 'big', 32_000_001), format)).rejects.toMatchObject({ code: 'INPUT_LIMIT' });
     const largeText = encode('x'.repeat(16_000_001));
     await expect(prepareSourceFile(file(largeText), 'novel')).rejects.toMatchObject({ code: 'INPUT_LIMIT' });
   });

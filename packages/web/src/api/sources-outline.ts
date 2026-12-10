@@ -8,6 +8,7 @@ import type { PreparedSource } from '../uploads.js';
 import { OutlineSourceLocateQuerySchema, OutlineSourceLocateResultSchema, outlineSourceMatchesHint, type OutlineSourceLocateQuery, OutlineCapabilitiesSchema, OutlineBriefListQuerySchema, OutlineBriefListSchema, OutlineReadBriefQuerySchema, OutlineBriefViewSchema, OutlineBriefWriteSchema, OutlineSourceListQuerySchema, OutlineSourceListSchema, OutlineListQuerySchema, OutlineRunListSchema, OutlineStatusSchema, OutlineRunViewSchema, OutlineStartSchema, OutlineConfirmSchema, OutlineRejectSchema, boundedOutlineSchema } from '@camery/script/outline/http';
 import type { SourceKind } from '@camery/ingest/contracts';
 import type { UploadFormat } from '../view-types.js';
+const BINARY_FORMATS = new Set<UploadFormat>(['docx', 'epub', 'mobi', 'pdf']);
 import { BibleCapabilitiesSchema, BibleRunListSchema, BibleStatusSchema, BibleRunViewSchema, BibleStartSchema, BibleConfirmSchema, BibleRejectSchema, boundedBibleSchema } from '@camery/bible/http';
 import type { BibleStart, BibleConfirm } from '@camery/bible/http';
 import { DevelopmentCapabilitiesSchema, DevelopmentBriefListSchema, DevelopmentBriefViewSchema, DevelopmentBriefWriteSchema, DevelopmentRunListSchema, DevelopmentStatusSchema, DevelopmentRunViewSchema, DevelopmentStartSchema, DevelopmentFoundationConfirmSchema, DevelopmentEpisodesConfirmSchema, DevelopmentRejectSchema, DevelopmentRedoSchema, DevelopmentRedoOptionsSchema, boundedDevelopmentSchema } from '@camery/script/http';
@@ -40,7 +41,7 @@ export class SourcesOutlineApi extends ScriptProductionApi {
   previewSource(projectId:string,source:PreparedSource,signal?:AbortSignal) {
     if(source.format==='novel'&&source.novelText===null)throw new ApiError('INVALID_REQUEST');
     const response=SourceImportPreviewSchema.refine(value=>value.title===source.title&&value.format===source.format&&value.originalDigest===source.digest
-      &&(value.format==='docx'||value.sourceDigest===value.originalDigest)
+      &&(BINARY_FORMATS.has(value.format)||value.sourceDigest===value.originalDigest)
       &&value.counts.reduce((total,item)=>total+item.count,0)===value.unitCount&&new Set(value.counts.map(item=>item.kind)).size===value.counts.length
       &&value.excerpt.end<=value.totalCharacters&&value.excerpt.text.isWellFormed()&&value.firstUnits.length===Math.min(value.unitCount,20)
       &&value.firstUnits.every((unit,index)=>unit.ordinal===index&&unit.start===(index===0?0:value.firstUnits[index-1]!.end)&&unit.end>unit.start&&unit.end<=value.totalCharacters));
@@ -56,7 +57,7 @@ export class SourcesOutlineApi extends ScriptProductionApi {
     const response=SourceSearchPageSchema.refine(value=>{
       const source=value.sourceRef,ranges=value.selectedRanges,start=(command.afterIndex??-1)+1;
       return source.documentId===documentId&&source.kind===command.kind&&source.revision===command.expectedRevision&&source.sourceDigest===command.expectedSourceDigest
-        &&(source.kind==='novel')===(source.format==='novel')&&(source.format==='docx'||source.originalDigest===source.sourceDigest)&&value.literal===command.literal
+        &&(source.kind==='novel')===(source.format==='novel')&&(BINARY_FORMATS.has(source.format)||source.originalDigest===source.sourceDigest)&&value.literal===command.literal
         &&ranges.length===command.ordinalRanges.length&&ranges.every((range,index)=>range.startOrdinal===command.ordinalRanges[index]!.startOrdinal&&range.endOrdinal===command.ordinalRanges[index]!.endOrdinal&&range.endOrdinal<=source.unitCount&&range.end<=source.totalCharacters&&(index===0||range.start>=ranges[index-1]!.end))
         &&value.total<=ranges.reduce((sum,range)=>sum+range.end-range.start,0)&&start<=value.total&&value.items.length===Math.min(command.limit??20,value.total-start)
         &&value.items.every((item,index)=>{
@@ -73,7 +74,7 @@ export class SourcesOutlineApi extends ScriptProductionApi {
     const response=SourcePreflightIssuePageSchema.refine(value=>{
       const source=value.sourceRef,ranges=value.selectedRanges,start=(command.afterIndex??-1)+1;
       return source.documentId===documentId&&source.kind===command.kind&&source.revision===command.expectedRevision&&source.sourceDigest===command.expectedSourceDigest
-        &&(source.kind==='novel')===(source.format==='novel')&&(source.format==='docx'||source.originalDigest===source.sourceDigest)
+        &&(source.kind==='novel')===(source.format==='novel')&&(BINARY_FORMATS.has(source.format)||source.originalDigest===source.sourceDigest)
         &&ranges.length===command.ordinalRanges.length&&ranges.every((range,index)=>range.startOrdinal===command.ordinalRanges[index]!.startOrdinal&&range.endOrdinal===command.ordinalRanges[index]!.endOrdinal&&range.endOrdinal<=source.unitCount&&range.end<=source.totalCharacters&&(index===0||range.start>=ranges[index-1]!.end))
         &&start<=value.total&&value.items.length===Math.min(command.limit??20,value.total-start)&&value.items.every((item,index)=>item.index===start+index&&(item.issue.locator.kind==='document'||ranges.some(range=>item.issue.locator.kind==='unit'&&item.issue.locator.ordinal>=range.startOrdinal&&item.issue.locator.ordinal<range.endOrdinal&&item.issue.locator.start>=range.start&&item.issue.locator.end<=range.end&&item.issue.locator.start<item.issue.locator.end)))
         &&(value.nextAfterIndex!==null)===(start+value.items.length<value.total);
@@ -85,7 +86,7 @@ export class SourcesOutlineApi extends ScriptProductionApi {
     const response=SourcePreflightV1Schema.refine(value=>{
       const source=value.sourceRef,ranges=value.selectedRanges;
       if(source.documentId!==documentId||source.kind!==command.kind||source.revision!==command.expectedRevision||source.sourceDigest!==command.expectedSourceDigest
-        ||(source.kind==='novel')!==(source.format==='novel')||(source.format!=='docx'&&source.originalDigest!==source.sourceDigest)
+        ||(source.kind==='novel')!==(source.format==='novel')||(!BINARY_FORMATS.has(source.format)&&source.originalDigest!==source.sourceDigest)
         ||ranges.length!==command.ordinalRanges.length||ranges.some((range,index)=>range.startOrdinal!==command.ordinalRanges[index]!.startOrdinal||range.endOrdinal!==command.ordinalRanges[index]!.endOrdinal||range.endOrdinal>source.unitCount||range.end>source.totalCharacters||index>0&&range.start<ranges[index-1]!.end)
         ||value.counts.selectedUnits!==ranges.reduce((sum,range)=>sum+range.endOrdinal-range.startOrdinal,0)||value.counts.selectedCharacters!==ranges.reduce((sum,range)=>sum+range.end-range.start,0)
         ||value.counts.byKind.reduce((sum,item)=>sum+item.count,0)!==value.counts.selectedUnits||new Set(value.counts.byKind.map(item=>item.kind)).size!==value.counts.byKind.length

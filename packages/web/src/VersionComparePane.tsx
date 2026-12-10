@@ -253,7 +253,7 @@ function VersionCompareSession({client,generation,projectId,expectedTenantId,exp
     try{onCompensation(captureCompensationTarget({scope:{tenantId:expectedTenantId,userId:expectedUserId,projectId},nativeProjectId:detail.projectId,originalChangeId:detail.candidateId}));}catch(problem){failed(problem);}
   };
 
-  return <main className="version-compare"><header className="version-heading"><div><p>CAMERY / CANDIDATE COMPARISON</p><h1>把不同版本，放在一起看。</h1><span>来源各自保留，局部选择只生成新候选。</span></div><button type="button" disabled={!active||locked} onClick={()=>{void loadCapabilities();}}>刷新接入能力</button></header>
+  return <section className="version-compare" aria-label="版本对比"><header className="version-heading"><div><p>CAMERY / CANDIDATE COMPARISON</p><h1>把不同版本，放在一起看。</h1><span>来源各自保留，局部选择只生成新候选。</span></div><button type="button" disabled={!active||locked} onClick={()=>{void loadCapabilities();}}>刷新接入能力</button></header>
     {error&&<p className="version-message version-error" role="alert">{error}</p>}{notice&&<p className="version-message" role="status">{notice}</p>}{stale&&<p className="version-message version-warning">旧页与选择已失效。基线、来源或比较能力需重新确认；请明确读取正式双版本与目录。</p>}
     {incomingAnchorCandidate&&<section className="version-message"><p>从实际准备回执带入的编辑候选：<code>{incomingAnchorCandidate.candidateId}</code>。尚未因跳转读取或采用。</p><button type="button" disabled={!active||locked||!caps?.enabled} onClick={()=>{void readAnchorNative();}}>明确读取当前双版本与这份人工候选</button></section>}
     {externalScreenplayCandidateId&&<section className="version-message"><p>从原生剧本准备回执带入的实际候选：<code>{externalScreenplayCandidateId}</code>。尚未因跳转读取或采用。</p><button type="button" disabled={!active||locked||!caps?.enabled} onClick={()=>{void readExternal();}}>明确读取当前双版本与这份真实剧本候选</button></section>}
@@ -285,5 +285,5 @@ function VersionCompareSession({client,generation,projectId,expectedTenantId,exp
     </>}{adoptedDetail&&<section className="version-message"><p>实际已采用剧本 {adoptedDetail.candidateId}。可读取原脚本证明并准备四账候选；已有交接摘要不代替新的四账采用证明。</p><button type="button" disabled={!active||locked} onClick={()=>{if(ledgerLock.current||decisionLock.current||pending.current||inPost.current||!adoptedDetail.atomicScope)return;setLedgerSelection({scriptCandidateId:adoptedDetail.candidateId,nativeProjectId:adoptedDetail.projectId,episodeId:adoptedDetail.atomicScope.scope.id});}}>选择这份已采用剧本的四账入口</button></section>}
     <ScreenplayLedgerPane client={client} generation={generation} projectId={projectId} expectedTenantId={expectedTenantId} expectedUserId={expectedUserId} active={active} selection={ledgerSelection} blocked={reading||writing||entry!==null||decisionLocked} initialPending={initialLedgerPending} initialReviewPending={initialLedgerReviewPending} initialNativePending={initialLedgerNativePending} onNativePendingChange={onLedgerNativePendingChange} onReviewPendingChange={onLedgerReviewPendingChange} onPendingChange={onLedgerPendingChange} onLockChange={lockLedger} onFailure={onFailure} onNavigateNext={onNavigateNext}/>
     <footer className="version-footer"><span>CAMERY / VERSION DESK</span><span>完整 JSON · 原始来源 · 新候选仍待人工决定</span></footer>
-  </main>;
+  </section>;
 }

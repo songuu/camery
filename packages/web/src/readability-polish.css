@@ -1,0 +1,702 @@
+/* Global readability and typographic ergonomics polish across all Camery Studio workspaces. */
+
+:root {
+  --ink: #223022;
+  --muted: #556250;
+  --line: #d4dac8;
+  --accent: #9c5b3e;
+  --accent-hover: #83472d;
+}
+
+/* 1. Source Import & Reading Workspace (ImportWorkbench) */
+.camery-workbench {
+  font-size: 14px;
+}
+
+.workspace-sidebar .brand-lockup small,
+.workspace-sidebar .workspace-selector label,
+.workspace-sidebar .sidebar-section-label,
+.workspace-sidebar .sources-heading h2,
+.workspace-sidebar .sources-heading > span,
+.workspace-sidebar .source-link small,
+.workspace-sidebar .sidebar-empty,
+.workspace-sidebar .sidebar-more,
+.workspace-sidebar .sidebar-footer,
+.workspace-sidebar .sidebar-footer button,
+.workspace-sidebar .sidebar-footer > small {
+  font-size: 12px;
+  letter-spacing: 0.6px;
+}
+
+.workspace-sidebar .workspace-selector select,
+.workspace-sidebar .sidebar-active,
+.workspace-sidebar .source-link strong {
+  font-size: 13.5px;
+}
+
+.workspace-header .breadcrumb,
+.workspace-header .header-note,
+.reader-heading .eyebrow,
+.source-metadata,
+.checkpoint-note,
+.panel-topline,
+.panel-description,
+.field-label,
+.format-description,
+.file-drop strong,
+.file-drop > span:last-child,
+.append-option,
+.append-option small,
+.field-error,
+.upload-progress > div,
+.role-note,
+.import-note,
+.format-limit,
+.workspace-footnote {
+  font-size: 12.5px;
+  color: #4f5c4a;
+}
+
+.workspace-header .breadcrumb,
+.header-note,
+.source-metadata {
+  color: #556250;
+}
+
+.field-error {
+  color: #8f2d1a;
+  font-weight: 500;
+}
+
+.role-note {
+  color: #6b4628;
+}
+
+.notice {
+  font-size: 13.5px;
+  border-left-width: 3px;
+  border-radius: 0 5px 5px 0;
+}
+
+.notice.error {
+  color: #7c2a15;
+  background: #f7e6df;
+  border-color: #b84a2d;
+}
+
+.notice.success {
+  color: #233b22;
+  background: #e5eddc;
+  border-color: #5f7d52;
+}
+
+.import-panel select,
+.connection-form > input,
+.button,
+.button.subtle,
+.button.checkpoint {
+  font-size: 13.5px;
+  border-radius: 4px;
+}
+
+.import-panel select {
+  color: #243023;
+  padding: 10px 12px;
+}
+
+.file-drop {
+  border-radius: 6px;
+}
+
+.file-drop strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #2d3d29;
+}
+
+.chapter-navigation button {
+  padding: 8px 12px;
+  border-radius: 4px;
+  color: #283625;
+}
+
+.chapter-navigation small {
+  font-size: 11.5px;
+  color: #5a6754;
+}
+
+.chapter-navigation span {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.manuscript-paper {
+  border-radius: 6px;
+  padding: 32px 38px;
+}
+
+.manuscript-paper pre {
+  font-size: 16px;
+  line-height: 2.05;
+  color: #222e22;
+}
+
+.manuscript-paper.font-sm pre {
+  font-size: 14px;
+  line-height: 1.95;
+}
+
+.manuscript-paper.font-md pre {
+  font-size: 16px;
+  line-height: 2.05;
+}
+
+.manuscript-paper.font-lg pre {
+  font-size: 18px;
+  line-height: 2.15;
+}
+
+.reader-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.reader-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reader-toolbar-label {
+  font-size: 12px;
+  color: #556250;
+  margin-right: 2px;
+}
+
+.reader-toolbar button {
+  padding: 4px 10px;
+  min-height: 30px;
+  font-size: 12px;
+  border: 1px solid #cbd3bf;
+  border-radius: 4px;
+  background: #fbfaf4;
+  color: #364733;
+}
+
+.reader-toolbar button.is-active {
+  background: #3d5238;
+  border-color: #3d5238;
+  color: #fbfaf4;
+  font-weight: 600;
+}
+
+.workspace-columns.focus-reading,
+.workspace-columns.has-source-shelf.focus-reading {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.workspace-columns.focus-reading .reading-desk {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.workspace-columns.focus-reading .import-panel,
+.workspace-columns.focus-reading .source-shelf {
+  display: none !important;
+}
+
+.import-warnings,
+.source-import-preview,
+.source-directory,
+.source-preflight {
+  font-size: 13.5px;
+  color: #364533;
+}
+
+.connection-intro > p:not(.eyebrow),
+.connection-form > p:not(.privacy-note),
+.empty-reading > p:not(.eyebrow) {
+  font-size: 14px;
+  color: #465442;
+}
+
+.supported-formats > span,
+.connection-form > label,
+.privacy-note,
+.eyebrow,
+.form-index {
+  font-size: 12px;
+  color: #556250;
+}
+
+/* 2. Story Bible Workspace */
+.bible-workbench {
+  color: #243023;
+  font-size: 14px;
+}
+
+.bible-eyebrow,
+.bible-header h1 > span,
+.bible-start p,
+.bible-workbench .bible-note,
+.bible-section-title h2,
+.bible-run-list strong,
+.bible-run-list span,
+.bible-run-list small,
+.bible-load-more,
+.bible-empty-note,
+.bible-run-status > strong,
+.bible-run-status > span,
+.bible-run-status > p,
+.bible-candidate-label,
+.bible-tabs > button,
+.bible-tabs span,
+.bible-merge-bar p,
+.bible-merge-bar small,
+.bible-workbench .bible-merge-bar button,
+.bible-group-heading,
+.bible-group-heading > button,
+.bible-check,
+.bible-name-label,
+.bible-row-heading > button,
+.bible-original-entity > p,
+.bible-association > p,
+.bible-rejected article > p,
+.bible-suggestion-member > p,
+.bible-workbench .bible-aliases,
+.bible-citations > button,
+.bible-citations small,
+.bible-pager button,
+.bible-pager > span,
+.bible-decision-counts,
+.bible-reject,
+.bible-source > p:not(.bible-eyebrow),
+.bible-source .bible-source-meta,
+.bible-notice,
+.bible-message,
+.bible-working,
+.bible-field-error,
+.bible-audit,
+.bible-empty > p:last-child {
+  font-size: 13px;
+  color: #3f4e3c;
+}
+
+.bible-run-list strong,
+.bible-workbench h4,
+.bible-association .bible-check strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #243023;
+}
+
+.bible-source pre {
+  font-size: 14.5px;
+  line-height: 2;
+  color: #243023;
+}
+
+.bible-entity-group,
+.bible-association {
+  border-radius: 6px;
+}
+
+.bible-pager {
+  padding: 10px 14px;
+  border: 1px solid #d5dcc8;
+  border-radius: 6px;
+  background: #f2f2e8;
+}
+
+/* 3. Outline Workbench */
+.outline-workbench {
+  --outline-ink: #243023;
+  --outline-muted: #52604c;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.outline-kicker,
+.outline-library-item small,
+.outline-hint,
+.outline-budget,
+.outline-id,
+.outline-audit,
+.outline-references label,
+.outline-selected,
+.outline-missing,
+.outline-pagination,
+.outline-source-material dt,
+.outline-footnote {
+  font-size: 13px;
+}
+
+.outline-library-item strong,
+.outline-field,
+.outline-references legend,
+.outline-source-material {
+  font-size: 13.5px;
+}
+
+.outline-field > span {
+  font-weight: 600;
+  color: #344431;
+}
+
+.outline-field textarea,
+.outline-field input,
+.outline-field select {
+  font-size: 14px;
+  line-height: 1.75;
+  border-radius: 5px;
+}
+
+.outline-row,
+.outline-composer {
+  border-radius: 6px;
+}
+
+.outline-layout {
+  grid-template-columns: 268px minmax(0, 1fr);
+}
+
+.outline-library-item {
+  border: 1px solid #dde2d2 !important;
+  border-radius: 6px !important;
+  background: #fbfaf4 !important;
+  padding: 12px !important;
+  margin-bottom: 10px;
+}
+
+.outline-library-item[aria-pressed='true'] {
+  border-color: #9c5b3e !important;
+  border-left: 3px solid #9c5b3e !important;
+  background: #f2ece3 !important;
+}
+
+.outline-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.outline-composer-collapsed {
+  padding: 16px 22px;
+}
+
+.outline-composer-summary {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  color: #243023;
+}
+
+.outline-char-count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: #556250;
+}
+
+.outline-step-hint {
+  margin: 4px 0 10px;
+  padding: 9px 12px;
+  border-radius: 5px;
+  border-left: 3px solid #b57b52;
+  background: #f5ede0;
+  color: #7c4b2d;
+  font-size: 13px;
+}
+
+.outline-workbench button:disabled {
+  opacity: 0.68;
+}
+
+.outline-workbench .primary:disabled {
+  background: #9f6247;
+  border-color: #9f6247;
+  color: #fff8ef;
+  opacity: 0.58;
+}
+
+.outline-run-pill {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.outline-run-pill.is-success {
+  background: #e1eedf;
+  color: #2b5a2f;
+}
+
+.outline-run-pill.is-warn {
+  background: #f6e7d3;
+  color: #8a4f23;
+}
+
+.outline-run-pill.is-danger {
+  background: #f5dfdc;
+  color: #8f3229;
+}
+
+.outline-run-pill.is-info {
+  background: #e3e9ef;
+  color: #35516d;
+}
+
+.outline-failed-box {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid #d9b0a8;
+  border-left: 4px solid #a94438;
+  border-radius: 6px;
+  background: #faf0ee;
+  color: #6b2922;
+}
+
+.outline-failed-box strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.outline-failed-box p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.outline-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #d5dcc8;
+  border-radius: 6px;
+  background: #f2f2e8;
+}
+
+.outline-pagination-summary {
+  font-size: 13px;
+  font-weight: 500;
+  color: #43523f;
+}
+
+.outline-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.outline-page-numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.outline-page-numbers button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.outline-page-numbers button.is-current {
+  background: #9c5b3e;
+  border-color: #9c5b3e;
+  color: #fffaf2;
+  font-weight: 600;
+}
+
+.outline-page-ellipsis {
+  padding: 0 4px;
+  color: #556250;
+}
+
+.outline-view-switch {
+  display: inline-flex;
+  border: 1px solid #c4ceb8;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #f4f4ea;
+}
+
+.outline-view-switch button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+
+.outline-view-switch button[aria-pressed="true"] {
+  background: #3d5238;
+  color: #fbfaf4;
+  font-weight: 600;
+}
+
+.outline-episode-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #d8ded0;
+  border-radius: 6px;
+  background: #f2f2e8;
+}
+
+.outline-episode-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 10px;
+  min-height: 0;
+  border: 1px solid #d7ddd0;
+  border-radius: 5px;
+  background: #fcfbf6;
+  text-align: left;
+  min-width: 0;
+}
+
+.outline-episode-pill.is-current {
+  background: #e3ebda;
+  border-color: #9c5b3e;
+  box-shadow: inset 3px 0 0 #9c5b3e;
+}
+
+.outline-episode-pill-num {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9c5b3e;
+  line-height: 1.3;
+}
+
+.outline-episode-pill-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #243023;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 4. Formal Project, Editorial, Comments, Crew, Project Guide & Trends */
+.formal-project,
+.formal-script-workbench,
+.editorial-review-workbench,
+.line-comments-workbench,
+.crew-workbench,
+.crew-budget-workbench,
+.project-guide,
+.trend-data-workbench,
+.trend-archive-workbench,
+.trend-review-workbench,
+.trend-intake-workbench,
+.version-compare-workbench,
+.shootability-workbench {
+  color: #243023;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+:is(
+  .formal-project,
+  .formal-script-workbench,
+  .editorial-review-workbench,
+  .line-comments-workbench,
+  .crew-workbench,
+  .crew-budget-workbench,
+  .project-guide,
+  .trend-data-workbench,
+  .trend-archive-workbench,
+  .trend-review-workbench,
+  .trend-intake-workbench,
+  .version-compare-workbench,
+  .shootability-workbench
+) :is(p, li, dd, dt, label, summary, button, input, textarea, select) {
+  font-size: max(13px, 1em);
+}
+
+:is(
+  .formal-project,
+  .formal-script-workbench,
+  .editorial-review-workbench,
+  .line-comments-workbench,
+  .crew-workbench,
+  .crew-budget-workbench,
+  .project-guide,
+  .trend-data-workbench,
+  .trend-archive-workbench,
+  .trend-review-workbench,
+  .trend-intake-workbench,
+  .version-compare-workbench,
+  .shootability-workbench
+) small {
+  font-size: 12px;
+  color: #54624e;
+}
+
+:is(
+  .formal-project,
+  .formal-script-workbench,
+  .editorial-review-workbench,
+  .line-comments-workbench,
+  .crew-workbench,
+  .version-compare-workbench
+) :is(textarea, input[type="text"], input[type="number"], input[type="search"], select) {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #243023;
+  border-radius: 5px;
+}
+
+.formal-project pre {
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: #243023;
+  border-radius: 5px;
+}
+
+.formal-project-row,
+.formal-project-history {
+  border-radius: 6px;
+}
+
+.formal-script-layout {
+  grid-template-columns: 296px minmax(0, 1fr);
+}
+
+.formal-script-episodes button {
+  border-radius: 6px;
+}
+
+.formal-script-episodes button small {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #4f5d4a;
+}
+
+@media (max-width: 960px) {
+  .formal-script-layout,
+  .outline-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

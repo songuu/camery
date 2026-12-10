@@ -7,7 +7,7 @@ import { ImportError } from '../types.js';
 export async function migrateIngest(pool: Pool): Promise<void> {
   const client = await pool.connect().catch(() => { throw new ImportError('STORAGE_FAILED', 'migration connection'); });
   try {
-    const migrations = await Promise.all(['0001-imports.sql','0002-scripts.sql'].map(async file => readFile(new URL(`./migrations/${file}`, import.meta.url), 'utf8')));
+    const migrations = await Promise.all(['0001-imports.sql','0002-scripts.sql','0003-ebook-formats.sql'].map(async file => readFile(new URL(`./migrations/${file}`, import.meta.url), 'utf8')));
     await client.query('BEGIN');
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended('camery_ingest:migrations',0))");
     await client.query('CREATE SCHEMA IF NOT EXISTS camery_ingest');
